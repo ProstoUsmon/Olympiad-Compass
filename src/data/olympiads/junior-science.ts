@@ -1,0 +1,67 @@
+import type { Olympiad } from "@/lib/types";
+import { CALC, L, claim, ed, inRegions, review, round, split, team, verified, who, win, worldwide } from "./build";
+
+export const juniorScience: Olympiad[] = [
+  {
+    slug: "ijso", shortName: "IJSO",
+    name: L("International Junior Science Olympiad", "Международная естественнонаучная олимпиада юниоров", "Xalqaro kichiklar tabiiy fanlar olimpiadasi"),
+    primarySubject: "junior-science", subjects: ["junior-science", "physics", "chemistry", "biology"], category: "global_flagship", mode: "in_person",
+    summary: L("Physics, chemistry and biology together, for students aged 15 or younger. The flagship you can reach first.", "Физика, химия и биология вместе для школьников 15 лет и младше. Первая вершина, до которой можно дойти.", "15 yosh va undan kichiklar uchun fizika, kimyo va biologiya birga. Erishsa bo‘ladigan birinchi cho‘qqi."),
+    entryFormat: "national_selection_only",
+    eligibility: who({ max: 15, cutoff: [12, 31] }),
+    access: worldwide(),
+    levels: { entry: "olympiad_novice", ideal: "national_contender" },
+    team: team("mixed", "country", { max: 6, note: L("The experiment is done in teams of three.", "Эксперимент выполняют командами по трое.", "Tajriba uch kishilik jamoalarda bajariladi.") }),
+    registersWith: "national_body", registerNote: null,
+    steps: [
+      L("Ask how your country selects its IJSO team. It is often from the junior rounds of subject olympiads.", "Узнайте, как отбирают команду IJSO. Часто по младшим этапам предметных олимпиад.", "IJSO jamoasi qanday tanlanishini bilib oling. Ko‘pincha fan olimpiadalarining kichiklar bosqichlari orqali."),
+      L("Do not neglect your weakest science. All three are marked.", "Не запускайте слабый предмет: оцениваются все три.", "Eng zaif faningizni tashlab qo‘ymang: uchalasi ham baholanadi."),
+    ],
+    funnel: "national",
+    calendar: { windows: [win("qualifier", "national_rounds", 3, 9), win("final", "final", 11, 12)], editions: [ed("2025-11-23", "2025-12-02", L("Sirius, Russia", "Сириус, Россия", "Sirius, Rossiya"), "official", "https://ijso.siriusolymp.ru/about")] },
+    exam: { rounds: [round("mcq", 3, L("30 multiple-choice questions.", "30 вопросов с выбором ответа.", "30 ta test savoli.")), round("theory", 3, L("Longer problems in all three sciences.", "Задачи по трём наукам.", "Uch fan bo‘yicha uzunroq masalalar.")), round("experiment", 4, L("Team experiment.", "Командный эксперимент.", "Jamoaviy tajriba."))], weighting: split({ mcq: 30, theory: 30, lab: 40 }), estimate: true, tools: CALC },
+    outcomes: {
+      awards: L("Individual medals and team awards.", "Личные медали и командные награды.", "Shaxsiy medallar va jamoaviy mukofotlar."),
+      value: L("A strong early result before senior olympiads.", "Сильный ранний результат до старших олимпиад.", "Katta olimpiadalardan oldin kuchli natija."),
+      people: L("You meet future IPhO, IChO and IBO teammates.", "Знакомство с будущими участниками IPhO, IChO и IBO.", "Kelajakdagi IPhO, IChO va IBO qatnashchilari bilan tanishuv."),
+    },
+    prep: { resources: ["ijso-archive", "campbell", "hrk", "zumdahl"], intensity: "heavy", hours: [6, 12] },
+    counterparts: ["ioaa-junior", "eoes", "math-kangaroo"],
+    website: "https://ijsoweb.org/",
+    verification: verified("https://ijsoweb.org/qna/IJSO-Statutes-Qatar-2019.pdf", "Age rule, team size and season read in the statutes and an official invitation letter. The 30/30/40 marks come from a secondary page.", [
+      claim("For students 15 or younger on 31 December of the competition year.", "https://ijsoweb.org/qna/IJSO-Statutes-Qatar-2019.pdf"),
+      claim("Each team has at most six students and three leaders.", "https://ijsoweb.org/event/latest-update/moe-invitation-letter.pdf"),
+      claim("Held in late November or early December.", "https://ijsoweb.org/ijso-statutes"),
+      claim("Uzbekistan is listed as the 2027 host.", "https://en.wikipedia.org/wiki/International_Junior_Science_Olympiad", "secondary"),
+    ], ["host", "dates"]),
+  },
+  {
+    slug: "eoes", shortName: "EOES",
+    name: L("European Olympiad of Experimental Science", "Европейская олимпиада по экспериментальным наукам", "Yevropa eksperimental fanlar olimpiadasi"),
+    primarySubject: "junior-science", subjects: ["junior-science", "physics", "chemistry", "biology"], category: "regional_major", mode: "in_person",
+    summary: L("Teams of three share long lab tasks across biology, chemistry and physics. For European countries.", "Команды по трое выполняют большие лабораторные задания по биологии, химии и физике. Для стран Европы.", "Uch kishilik jamoalar biologiya, kimyo va fizika bo‘yicha katta laboratoriya ishlarini bajaradi. Yevropa davlatlari uchun."),
+    entryFormat: "national_selection_only",
+    eligibility: who({ max: 17, cutoff: [12, 31] }),
+    access: inRegions(["europe"]),
+    levels: { entry: "olympiad_novice", ideal: "national_contender" },
+    team: team("team", "country", { min: 3, max: 3, teams: 2 }),
+    registersWith: "national_body", registerNote: null,
+    steps: [L("Only European countries take part. Use its tasks as lab practice.", "Участвуют только страны Европы. Используйте задания как лабораторную практику.", "Faqat Yevropa davlatlari qatnashadi. Topshiriqlarini laboratoriya mashqi sifatida ishlating.")],
+    funnel: "national",
+    calendar: { windows: [win("qualifier", "national_rounds", 1, 3), win("final", "final", 4, 5)], editions: [] },
+    exam: { rounds: [round("experiment", 4, L("First long team task.", "Первое большое командное задание.", "Birinchi katta jamoaviy topshiriq.")), round("experiment", 4, L("Second long team task.", "Второе большое командное задание.", "Ikkinchi katta jamoaviy topshiriq."))], weighting: split({ lab: 100 }), estimate: false, tools: CALC },
+    outcomes: {
+      awards: L("Team medals.", "Командные медали.", "Jamoaviy medallar."),
+      value: L("Good lab experience.", "Хороший лабораторный опыт.", "Yaxshi laboratoriya tajribasi."),
+      people: L("Teamwork from the first minute.", "Командная работа с первой минуты.", "Birinchi daqiqadan jamoaviy ish."),
+    },
+    prep: { resources: ["ijso-archive", "campbell"], intensity: "steady", hours: [4, 8] },
+    counterparts: ["ijso"],
+    website: "https://eoes.science/",
+    verification: verified("https://eoes.science/", "Age rule, team size and hosts read on the official site.", [
+      claim("Contestants may turn 17 at the latest in the year of the EOES and are chosen through a national selection.", "https://eoes.science/"),
+      claim("Each country sends two teams of three students.", "https://eoes.science/"),
+      claim("EOES 2026 was in Lund and EOES 2027 is in Sofia. It lasts a week in spring.", "https://eoes.science/"),
+    ], ["dates", "guests", "uz_route"]),
+  },
+];
