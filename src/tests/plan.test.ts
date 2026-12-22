@@ -75,7 +75,7 @@ describe("workload guard", () => {
     expect(suggestion?.feeder?.category).toBe("feeder");
   });
   it("does not count feeders as majors", () => {
-    expect(checkWorkload(student({ weeklyHours: 7 }), pick("math-kangaroo", "amc", "bebras", "kaggle-start"))).toEqual([]);
+    expect(checkWorkload(student({ weeklyHours: 7 }), pick("math-kangaroo", "purple-comet", "bebras", "kaggle-start"))).toEqual([]);
   });
   it("warns when all weekdays are blocked", () => {
     expect(checkWorkload(student({ days: days("bbbbbff"), weeklyHours: 6 }), [])[0]!.title).toContain("weekdays");

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { OLYMPIADS, getOlympiad } from "@/data/olympiads";
+import { ALL_OLYMPIADS, OLYMPIADS, getOlympiad } from "@/data/olympiads";
 import { DEMO_PROFILES } from "@/data/demoProfiles";
 import { firstReachableYear, nextFinal } from "@/lib/calendar";
 import { groupMatches, matchAll, matchOne } from "@/lib/matchingEngine";
 import type { Profile } from "@/lib/types";
 import { NOW, demo, student } from "./fixtures";
 
-const match = (slug: string, change: Partial<Profile> = {}, now = NOW) => matchOne(student(change), getOlympiad(slug)!, now);
+const match = (slug: string, change: Partial<Profile> = {}, now = NOW) => matchOne(student(change), ALL_OLYMPIADS.find((o) => o.slug === slug)!, now);
 const school = (type: Profile["school"]["type"], support: Profile["school"]["support"]) => ({ school: { name: "Test school", type, support } });
 
 describe("age rules", () => {

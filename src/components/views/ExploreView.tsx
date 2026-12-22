@@ -1,46 +1,39 @@
 "use client";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { Compass, LayoutGrid, Search, SlidersHorizontal, X } from "lucide-react";
+import { Compass, LayoutGrid, Search } from "lucide-react";
 import clsx from "clsx";
 import { OLYMPIADS } from "@/data/olympiads";
 import { SUBJECTS, getSubject } from "@/data/subjects";
-import { countryName } from "@/data/countries";
+import { formatMonths, monthTitle } from "@/i18n/format";
 import { pick } from "@/i18n/core";
 import { useT } from "@/i18n/store";
-import { nextFinal } from "@/lib/calendar";
-import { BUCKET_ORDER, CATEGORY_ORDER } from "@/lib/labels";
-import { groupMatches, matchAll, regionState } from "@/lib/matchingEngine";
+import { nextFinal, upcomingEditions } from "@/lib/calendar";
+import { BUCKET_ORDER } from "@/lib/labels";
+import { groupMatches, matchAll } from "@/lib/matchingEngine";
 import { useAppState, useReady, useToday } from "@/lib/useAppState";
-import type { Category, Mode, Olympiad, SubjectId } from "@/lib/types";
+import type { Olympiad, SubjectId } from "@/lib/types";
 import { DemoProfilesBar } from "../DemoProfilesBar";
 import { EXPLORE_KEY as KEY } from "@/lib/exploreState";
 import { MatchCard, OlympiadTile } from "../OlympiadCard";
 import { SubjectIcon } from "../SubjectIcon";
-import { Button, ButtonLink, Empty, PageHead, Segmented } from "../ui";
+import { Button, ButtonLink, Empty, PageHead } from "../ui";
 
 type View = "all" | "mine";
-type Sort = "prestige" | "date" | "name";
-type Reach = "global" | "regional" | "country";
-type Fmt = "individual" | "team";
-type Reg = Olympiad["registersWith"];
-
 interface Filters {
   q: string;
   subjects: SubjectId[];
-  categories: Category[];
-  reach: Reach[];
-  age: number | null;
-  format: Fmt[];
-  modes: Mode[];
-  registers: Reg[];
-  verified: boolean;
-  myCountry: boolean;
-  sort: Sort;
 }
-const EMPTY: Filters = { q: "", subjects: [], categories: [], reach: [], age: null, format: [], modes: [], registers: [], verified: false, myCountry: false, sort: "prestige" };
+const EMPTY: Filters = { q: "", subjects: [] };
 
 const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+
+const ALL_YEAR = "9999-12";
+/** The date an olympiad is sorted by: its next final, or the end of the list when it runs all year. */
+function whenKey(o: Olympiad, now: string): string {
+  const all = upcomingEditions(o, now).length === 0 && o.calendar.windows.filter((w) => w.kind === "final").every((w) => w.startMonth === 1 && w.endMonth === 12);
+  return all ? `${ALL_YEAR}-31` : nextFinal(o, now).start;
+}
 
 /** Animate a state change with the View Transitions API where the browser has it. */
 function transition(update: () => void) {
@@ -58,7 +51,6 @@ export function ExploreView() {
   const [view, setView] = useState<View>("all");
   const [scanning, setScanning] = useState(false);
   const [f, setF] = useState<Filters>(EMPTY);
-  const [panel, setPanel] = useState(false);
   const query = useDeferredValue(f.q.trim().toLowerCase());
 
   // Come back to the same view and filters after opening an olympiad.
@@ -67,7 +59,7 @@ export function ExploreView() {
       const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as { view: View; f: Filters } | null;
       if (saved) {
         setView(saved.view === "mine" ? "mine" : "all");
-        setF({ ...EMPTY, ...(saved.f ?? {}) });
+        setF({ q: saved.f?.q ?? "", subjects: saved.f?.subjects ?? [] });
       }
     } catch {
       /* start fresh */
@@ -97,27 +89,17 @@ export function ExploreView() {
   const groups = groupMatches(matches);
 
   const text = (o: Olympiad) => [o.shortName, o.name.en, o.name.ru, o.name.uz, o.summary[lang], ...o.subjects.map((s) => pick(getSubject(s).name, lang)), ...o.calendar.editions.map((e) => pick(e.place, lang))].join(" ").toLowerCase();
-  const shown = useMemo(() => {
-    const keep = (o: Olympiad) =>
-      (!query || text(o).includes(query)) &&
-      (f.subjects.length === 0 || o.subjects.some((s) => f.subjects.includes(s))) &&
-      (f.categories.length === 0 || f.categories.includes(o.category)) &&
-      (f.reach.length === 0 || f.reach.includes(o.access.scope)) &&
-      (f.age === null || ((o.eligibility.ageMin ?? 0) <= f.age && f.age <= (o.eligibility.ageMax ?? 99))) &&
-      (f.format.length === 0 || f.format.some((x) => (x === "individual" ? o.team.kind !== "team" : o.team.kind !== "individual"))) &&
-      (f.modes.length === 0 || f.modes.includes(o.mode) || (o.mode === "hybrid" && f.modes.length > 0)) &&
-      (f.registers.length === 0 || f.registers.includes(o.registersWith)) &&
-      (!f.verified || o.verification.status === "verified") &&
-      (!f.myCountry || !profile || regionState(profile.country, o) !== "no");
-    const list = OLYMPIADS.filter(keep);
-    const name = (o: Olympiad) => o.shortName.toLowerCase();
-    if (f.sort === "name") return list.sort((a, b) => name(a).localeCompare(name(b)));
-    if (f.sort === "date") return list.sort((a, b) => nextFinal(a, now).start.localeCompare(nextFinal(b, now).start) || name(a).localeCompare(name(b)));
-    return list.sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) || SUBJECTS.findIndex((s) => s.id === a.primarySubject) - SUBJECTS.findIndex((s) => s.id === b.primarySubject) || name(a).localeCompare(name(b)));
+  // Soonest first, under a heading for each month. Contests that run all year come last.
+  const months = useMemo(() => {
+    const groups = new Map<string, Olympiad[]>();
+    OLYMPIADS.filter((o) => (!query || text(o).includes(query)) && (f.subjects.length === 0 || o.subjects.some((s) => f.subjects.includes(s))))
+      .map((o) => ({ o, at: whenKey(o, now) }))
+      .sort((a, b) => a.at.localeCompare(b.at) || a.o.shortName.localeCompare(b.o.shortName))
+      .forEach(({ o, at }) => groups.set(at.slice(0, 7), [...(groups.get(at.slice(0, 7)) ?? []), o]));
+    return [...groups];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, f, profile, now, lang]);
-
-  const active = f.subjects.length + f.categories.length + f.reach.length + f.format.length + f.modes.length + f.registers.length + (f.age !== null ? 1 : 0) + (f.verified ? 1 : 0) + (f.myCountry ? 1 : 0) + (f.q ? 1 : 0);
+  }, [query, f.subjects, now, lang]);
+  const total = months.reduce((n, [, list]) => n + list.length, 0);
   const subjectsCount = SUBJECTS.length;
 
   return (
@@ -168,73 +150,36 @@ export function ExploreView() {
         )}
 
         {view === "all" && !scanning && (
-          <div className="grid gap-8 xl:grid-cols-[16rem_minmax(0,1fr)]">
-            <div className="xl:sticky xl:top-6 xl:self-start">
-              <label className="relative block">
-                <span className="sr-only">{t.explore.search}</span>
-                <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-soft" />
-                <input type="search" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder={t.explore.search} className="field pl-9" />
-              </label>
-              <Button tone="outline" className="mt-3 w-full xl:hidden" aria-expanded={panel} aria-controls="filters" onClick={() => setPanel(!panel)}>
-                <SlidersHorizontal aria-hidden className="size-4" />
-                {panel ? t.explore.hideFilters : t.explore.showFilters}
-                {active > 0 && <span className="num rounded-full bg-course px-1.5 text-xs text-course-ink">{active}</span>}
-              </Button>
-              <div id="filters" className={clsx("mt-4 space-y-5", !panel && "max-xl:hidden")}>
-                <FilterGroup legend={t.explore.level}>
-                  {CATEGORY_ORDER.map((c) => <Chip key={c} on={f.categories.includes(c)} onClick={() => set({ categories: toggle(f.categories, c) })} hint={t.categories[c].hint}>{t.categories[c].short}</Chip>)}
-                </FilterGroup>
-                <FilterGroup legend={t.explore.reach}>
-                  {(["global", "regional", "country"] as const).map((r) => <Chip key={r} on={f.reach.includes(r)} onClick={() => set({ reach: toggle(f.reach, r) })}>{t.scopes[r]}</Chip>)}
-                </FilterGroup>
-                <div>
-                  <div className="mb-2 flex items-baseline justify-between">
-                    <label htmlFor="age" className="text-sm font-medium">{t.explore.ageAt}</label>
-                    <span className="num text-sm text-soft">{f.age === null ? t.explore.anyAge : t.common.ageN(f.age)}</span>
-                  </div>
-                  <input id="age" type="range" min={9} max={20} value={f.age ?? 9} onChange={(e) => setF({ ...f, age: Number(e.target.value) === 9 ? null : Number(e.target.value) })} className="w-full accent-(--course)" aria-valuetext={f.age === null ? t.explore.anyAge : t.common.ageN(f.age)} />
-                </div>
-                <FilterGroup legend={t.explore.format}>
-                  <Chip on={f.format.includes("individual")} onClick={() => set({ format: toggle(f.format, "individual" as Fmt) })}>{t.explore.individual}</Chip>
-                  <Chip on={f.format.includes("team")} onClick={() => set({ format: toggle(f.format, "team" as Fmt) })}>{t.explore.team}</Chip>
-                </FilterGroup>
-                <FilterGroup legend={t.explore.mode}>
-                  {(["in_person", "online"] as const).map((m) => <Chip key={m} on={f.modes.includes(m)} onClick={() => set({ modes: toggle(f.modes, m) })}>{t.modes[m]}</Chip>)}
-                </FilterGroup>
-                <FilterGroup legend={t.explore.registers}>
-                  {(["student", "school", "national_body"] as const).map((r) => <Chip key={r} on={f.registers.includes(r)} onClick={() => set({ registers: toggle(f.registers, r) })}>{t.registers[r]}</Chip>)}
-                </FilterGroup>
-                <div className="space-y-1">
-                  <Switch on={f.verified} onChange={() => set({ verified: !f.verified })}>{t.explore.verifiedOnly}</Switch>
-                  {profile && <Switch on={f.myCountry} onChange={() => set({ myCountry: !f.myCountry })}>{t.explore.openIn(countryName(profile.country, lang))}</Switch>}
-                </div>
-                {active > 0 && <Button tone="quiet" className="-ml-4" onClick={() => transition(() => setF({ ...EMPTY, sort: f.sort }))}><X aria-hidden className="size-4" />{t.explore.clear}</Button>}
-              </div>
+          <div>
+            <label className="relative mb-4 block max-w-xl">
+              <span className="sr-only">{t.explore.search}</span>
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-soft" />
+              <input type="search" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder={t.explore.search} className="field pl-9" />
+            </label>
+            <div role="group" aria-label={t.explore.subjects} className="-mx-1 flex flex-wrap gap-1.5 px-1 pb-2">
+              <SubjectChip on={f.subjects.length === 0} onClick={() => set({ subjects: [] })}>{t.explore.allSubjects}</SubjectChip>
+              {SUBJECTS.map((s) => (
+                <SubjectChip key={s.id} on={f.subjects.includes(s.id)} onClick={() => set({ subjects: toggle(f.subjects, s.id) })} hue={s.hue}>
+                  <SubjectIcon id={s.id} className="size-4" />{pick(s.short, lang)}
+                </SubjectChip>
+              ))}
             </div>
-
-            <div>
-              <div role="group" aria-label={t.explore.subjects} className="scroll-x -mx-1 flex gap-1.5 px-1 pb-2">
-                <SubjectChip on={f.subjects.length === 0} onClick={() => set({ subjects: [] })}>{t.explore.allSubjects}</SubjectChip>
-                {SUBJECTS.map((s) => (
-                  <SubjectChip key={s.id} on={f.subjects.includes(s.id)} onClick={() => set({ subjects: toggle(f.subjects, s.id) })} hue={s.hue}>
-                    <SubjectIcon id={s.id} className="size-4" />{pick(s.short, lang)}
-                  </SubjectChip>
-                ))}
-              </div>
-              <div className="mt-3 mb-4 flex flex-wrap items-center justify-between gap-3">
-                <p aria-live="polite" className="font-medium num">{t.explore.results(shown.length)}</p>
-                <Segmented<Sort> label={t.explore.sort} value={f.sort} onChange={(sort) => set({ sort })} size="sm" options={(["prestige", "date", "name"] as const).map((s) => ({ value: s, label: t.explore.sorts[s] }))} />
-              </div>
-              {shown.length === 0 ? (
-                <Empty title={t.explore.none} action={<Button tone="outline" onClick={() => transition(() => setF({ ...EMPTY, sort: f.sort }))}>{t.explore.clear}</Button>}>
+            <p aria-live="polite" className="mt-3 font-medium num">{t.explore.results(total)}. <span className="font-normal text-soft">{t.explore.byDate}</span></p>
+            {total === 0 && (
+              <div className="mt-6">
+                <Empty title={t.explore.none} action={<Button tone="outline" onClick={() => transition(() => setF(EMPTY))}>{t.explore.clear}</Button>}>
                   <p>{t.explore.noneBody}</p>
                 </Empty>
-              ) : (
+              </div>
+            )}
+            {months.map(([key, list]) => (
+              <section key={key} aria-labelledby={`m-${key}`} className="mt-10">
+                <h2 id={`m-${key}`} className="mb-4 text-2xl">{key === ALL_YEAR ? formatMonths(1, 12, lang) : `${monthTitle(Number(key.slice(5)), lang)} ${key.slice(0, 4)}`}</h2>
                 <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-                  {shown.map((o, i) => <OlympiadTile key={o.slug} o={o} index={i} score={profile ? matches.find((m) => m.olympiad.slug === o.slug)?.score : undefined} />)}
+                  {list.map((o, i) => <OlympiadTile key={o.slug} o={o} index={i} score={profile ? matches.find((m) => m.olympiad.slug === o.slug)?.score : undefined} />)}
                 </div>
-              )}
-            </div>
+              </section>
+            ))}
           </div>
         )}
       </div>
@@ -288,23 +233,6 @@ function Radar({ label }: { label: string }) {
   );
 }
 
-function FilterGroup({ legend, children }: { legend: string; children: React.ReactNode }) {
-  return (
-    <fieldset>
-      <legend className="mb-2 text-sm font-medium">{legend}</legend>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
-    </fieldset>
-  );
-}
-
-function Chip({ on, onClick, children, hint }: { on: boolean; onClick: () => void; children: React.ReactNode; hint?: string }) {
-  return (
-    <button type="button" aria-pressed={on} title={hint} onClick={onClick} className={clsx("min-h-9 rounded-full border px-3 text-sm transition-colors", on ? "border-course bg-course text-course-ink" : "border-line-strong hover:border-ink")}>
-      {children}
-    </button>
-  );
-}
-
 function SubjectChip({ on, onClick, children, hue }: { on: boolean; onClick: () => void; children: React.ReactNode; hue?: number }) {
   return (
     <button
@@ -316,15 +244,5 @@ function SubjectChip({ on, onClick, children, hue }: { on: boolean; onClick: () 
     >
       {children}
     </button>
-  );
-}
-
-function Switch({ on, onChange, children }: { on: boolean; onChange: () => void; children: React.ReactNode }) {
-  return (
-    <label className="flex min-h-10 items-center justify-between gap-3 text-sm">
-      <span>{children}</span>
-      <input type="checkbox" role="switch" checked={on} onChange={onChange} className="peer sr-only" />
-      <span aria-hidden className="relative h-6 w-10 shrink-0 rounded-full bg-line transition-colors peer-checked:bg-course peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-course after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-paper after:shadow after:transition-transform peer-checked:after:translate-x-4" />
-    </label>
   );
 }

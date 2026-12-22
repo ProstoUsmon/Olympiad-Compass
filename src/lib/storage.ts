@@ -23,6 +23,7 @@ export const EMPTY_STATE: AppState = {
   milestonesDone: [],
   logs: [],
   errors: [],
+  days: {},
 };
 
 type Listener = () => void;

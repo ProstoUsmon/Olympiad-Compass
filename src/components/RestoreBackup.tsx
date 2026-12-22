@@ -9,7 +9,7 @@ import { Button, Notice } from "./ui";
 
 export function RestoreBackup({ onDone }: { onDone?: () => void }) {
   const { t } = useT();
-  const p = t.planPage;
+  const p = t.backup;
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState<AppState | null>(null);

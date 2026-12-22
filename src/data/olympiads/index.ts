@@ -13,8 +13,10 @@ import { geography } from "./geography";
 import { linguistics } from "./linguistics";
 import { economics } from "./economics";
 import { multi } from "./multi";
+import { EXCLUDED } from "./uzbekistan";
 
-export const OLYMPIADS: Olympiad[] = [
+/** Every record, including the ones closed to Uzbekistan. */
+export const ALL_OLYMPIADS: Olympiad[] = [
   ...mathematics,
   ...physics,
   ...chemistry,
@@ -30,6 +32,9 @@ export const OLYMPIADS: Olympiad[] = [
   ...economics,
   ...multi,
 ];
+
+/** What the app shows: only olympiads a student from Uzbekistan can enter. */
+export const OLYMPIADS: Olympiad[] = ALL_OLYMPIADS.filter((o) => !EXCLUDED.has(o.slug)).map((o) => ({ ...o, counterparts: o.counterparts.filter((c) => !EXCLUDED.has(c)) }));
 
 const bySlug = new Map(OLYMPIADS.map((o) => [o.slug, o]));
 

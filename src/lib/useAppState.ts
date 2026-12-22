@@ -3,7 +3,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { getOlympiad } from "@/data/olympiads";
 import { EMPTY_STATE, store } from "./storage";
 import { today } from "./dates";
-import type { AppState, Olympiad } from "./types";
+import type { AppState, Olympiad, Task } from "./types";
 
 const noop = () => () => {};
 
@@ -26,6 +26,14 @@ export function useTargets(): Olympiad[] {
 
 const toggle = (list: string[], item: string) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
+function editDay(date: string, change: (list: Task[]) => Task[]) {
+  store.set((s) => {
+    const days = { ...s.days, [date]: change(s.days[date] ?? []) };
+    if (days[date]!.length === 0) delete days[date];
+    return { ...s, days };
+  });
+}
+
 export const actions = {
   toggleTarget: (slug: string) =>
     store.set((s) => ({
@@ -33,10 +41,12 @@ export const actions = {
       targets: !s.targets.includes(slug) && s.targets.length >= 12 ? s.targets : toggle(s.targets, slug),
       planStart: s.planStart ?? today(),
     })),
-  toggleCompare: (slug: string) =>
-    store.set((s) => ({ ...s, compare: s.compare.includes(slug) ? s.compare.filter((x) => x !== slug) : [...s.compare, slug].slice(-3) })),
   toggleTopic: (id: string) => store.set((s) => ({ ...s, topicsDone: toggle(s.topicsDone, id) })),
   toggleMilestone: (id: string) => store.set((s) => ({ ...s, milestonesDone: toggle(s.milestonesDone, id) })),
+  /** The daily plan: every date keeps its own list. */
+  addTask: (date: string, text: string) => editDay(date, (list) => (text.trim() && list.length < 30 ? [...list, { id: newId(), text: text.trim().slice(0, 200), done: false }] : list)),
+  toggleTask: (date: string, id: string) => editDay(date, (list) => list.map((x) => (x.id === id ? { ...x, done: !x.done } : x))),
+  removeTask: (date: string, id: string) => editDay(date, (list) => list.filter((x) => x.id !== id)),
 };
 
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;

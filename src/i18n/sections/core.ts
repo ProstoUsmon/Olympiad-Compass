@@ -10,7 +10,7 @@ const en = {
     evidenceEnglish: "Sources and checked claims are kept in English, exactly as they were read.",
   },
   nav: {
-    home: "Home", explore: "Explore", plan: "My plan", compare: "Compare", community: "Community", profile: "Profile", audit: "Sources", onboarding: "Set up",
+    home: "Home", explore: "Olympiads", plan: "Daily plan", profile: "Profile", onboarding: "Set up",
     menu: "Menu", closeMenu: "Close menu", collapse: "Collapse sidebar", expand: "Expand sidebar", main: "Main",
     language: "Language", theme: "Theme", light: "Light", dark: "Dark", system: "Auto",
     signedOut: "No profile yet", setUp: "Build my profile", complete: (n: number) => `Profile ${n}% complete`,
@@ -20,7 +20,6 @@ const en = {
     open: "Open", close: "Close", search: "Search", clear: "Clear", copy: "Copy", copied: "Copied", optional: "optional", more: "Show more", less: "Show less",
     details: "Details", officialSite: "Official website", noOfficialSite: "No confirmed official site",
     addTarget: "Add to my plan", removeTarget: "Remove from plan", inPlan: "In my plan",
-    addCompare: "Compare", inCompare: "In comparison", compareFull: "You can compare up to 3",
     unknown: "Not confirmed", none: "None", any: "Any", all: "All", sample: "Sample",
     checkedOn: (date: string) => `checked ${date}`, source: "Source", sources: "Sources",
     year: "year", years: "years", grade: "grade", age: "age", ageN: (n: number) => `age ${n}`, gradeN: (n: number) => `grade ${n}`,
@@ -31,7 +30,6 @@ const en = {
   toast: {
     added: (name: string) => `${name} added to your plan`,
     removed: (name: string) => `${name} removed from your plan`,
-    compareAdded: (name: string) => `${name} added to comparison`,
     saved: "Saved",
     downloaded: (file: string) => `Downloaded ${file}`,
     failed: "That did not work. Try again.",
@@ -51,7 +49,7 @@ const ru: CoreDict = {
     evidenceEnglish: "Источники и проверенные утверждения хранятся на английском — в том виде, в каком их прочитали.",
   },
   nav: {
-    home: "Главная", explore: "Олимпиады", plan: "Мой план", compare: "Сравнение", community: "Сообщество", profile: "Профиль", audit: "Источники", onboarding: "Настройка",
+    home: "Главная", explore: "Олимпиады", plan: "План дня", profile: "Профиль", onboarding: "Настройка",
     menu: "Меню", closeMenu: "Закрыть меню", collapse: "Свернуть панель", expand: "Развернуть панель", main: "Основное",
     language: "Язык", theme: "Тема", light: "Светлая", dark: "Тёмная", system: "Авто",
     signedOut: "Профиля пока нет", setUp: "Создать профиль", complete: (n: number) => `Профиль заполнен на ${n}%`,
@@ -61,7 +59,6 @@ const ru: CoreDict = {
     open: "Открыть", close: "Закрыть", search: "Поиск", clear: "Очистить", copy: "Копировать", copied: "Скопировано", optional: "необязательно", more: "Показать ещё", less: "Свернуть",
     details: "Подробнее", officialSite: "Официальный сайт", noOfficialSite: "Официальный сайт не подтверждён",
     addTarget: "Добавить в план", removeTarget: "Убрать из плана", inPlan: "В моём плане",
-    addCompare: "Сравнить", inCompare: "В сравнении", compareFull: "Можно сравнить до трёх",
     unknown: "Не подтверждено", none: "Нет", any: "Любой", all: "Все", sample: "Пример",
     checkedOn: (date: string) => `проверено ${date}`, source: "Источник", sources: "Источники",
     year: "год", years: "лет", grade: "класс", age: "возраст", ageN: (n: number) => `${n} лет`, gradeN: (n: number) => `${n} класс`,
@@ -72,7 +69,6 @@ const ru: CoreDict = {
   toast: {
     added: (name: string) => `${name} добавлена в план`,
     removed: (name: string) => `${name} убрана из плана`,
-    compareAdded: (name: string) => `${name} добавлена в сравнение`,
     saved: "Сохранено",
     downloaded: (file: string) => `Скачан файл ${file}`,
     failed: "Не получилось. Попробуйте ещё раз.",
@@ -91,7 +87,7 @@ const uz: CoreDict = {
     evidenceEnglish: "Manbalar va tekshirilgan da’volar qanday o‘qilgan bo‘lsa, ingliz tilida saqlanadi.",
   },
   nav: {
-    home: "Bosh sahifa", explore: "Olimpiadalar", plan: "Mening rejam", compare: "Taqqoslash", community: "Hamjamiyat", profile: "Profil", audit: "Manbalar", onboarding: "Sozlash",
+    home: "Bosh sahifa", explore: "Olimpiadalar", plan: "Kunlik reja", profile: "Profil", onboarding: "Sozlash",
     menu: "Menyu", closeMenu: "Menyuni yopish", collapse: "Panelni yig‘ish", expand: "Panelni ochish", main: "Asosiy",
     language: "Til", theme: "Mavzu", light: "Yorug‘", dark: "Qorong‘i", system: "Avto",
     signedOut: "Hali profil yo‘q", setUp: "Profil yaratish", complete: (n: number) => `Profil ${n}% to‘ldirilgan`,
@@ -101,7 +97,6 @@ const uz: CoreDict = {
     open: "Ochish", close: "Yopish", search: "Qidiruv", clear: "Tozalash", copy: "Nusxalash", copied: "Nusxalandi", optional: "ixtiyoriy", more: "Ko‘proq", less: "Kamroq",
     details: "Batafsil", officialSite: "Rasmiy sayt", noOfficialSite: "Rasmiy sayt tasdiqlanmagan",
     addTarget: "Rejaga qo‘shish", removeTarget: "Rejadan olib tashlash", inPlan: "Rejamda",
-    addCompare: "Taqqoslash", inCompare: "Taqqoslashda", compareFull: "Uchtagacha taqqoslash mumkin",
     unknown: "Tasdiqlanmagan", none: "Yo‘q", any: "Istalgan", all: "Hammasi", sample: "Namuna",
     checkedOn: (date: string) => `${date} da tekshirilgan`, source: "Manba", sources: "Manbalar",
     year: "yil", years: "yil", grade: "sinf", age: "yosh", ageN: (n: number) => `${n} yosh`, gradeN: (n: number) => `${n}-sinf`,
@@ -112,7 +107,6 @@ const uz: CoreDict = {
   toast: {
     added: (name: string) => `${name} rejaga qo‘shildi`,
     removed: (name: string) => `${name} rejadan olib tashlandi`,
-    compareAdded: (name: string) => `${name} taqqoslashga qo‘shildi`,
     saved: "Saqlandi",
     downloaded: (file: string) => `${file} yuklab olindi`,
     failed: "Bo‘lmadi. Qayta urinib ko‘ring.",

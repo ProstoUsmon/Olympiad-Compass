@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { DICTS } from "@/i18n/dicts";
 import { OLYMPIADS } from "@/data/olympiads";
 import { SUBJECTS } from "@/data/subjects";
-import { PROBLEMS } from "@/data/problems";
 import { roundName, windowLabel } from "@/lib/describe";
 
 const CYRILLIC = /[\u0400-\u04FF]/;
@@ -53,7 +52,7 @@ describe("interface text", () => {
 });
 
 describe("data text", () => {
-  const all = [...texts(OLYMPIADS, "olympiads"), ...texts(SUBJECTS, "subjects"), ...texts(PROBLEMS, "problems")];
+  const all = [...texts(OLYMPIADS, "olympiads"), ...texts(SUBJECTS, "subjects"), ...texts("problems")];
 
   it("translates every olympiad, subject and problem text", () => {
     expect(all.length).toBeGreaterThan(500);

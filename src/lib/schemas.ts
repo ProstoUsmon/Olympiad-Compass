@@ -279,6 +279,9 @@ export const errorEntrySchema = z.object({
   fixed: z.boolean(),
 });
 
+/** One line of a day's plan, written by the student. */
+export const taskSchema = z.object({ id: text, text: z.string().trim().min(1).max(200), done: z.boolean() });
+
 export const EMPTY_ABOUT = {
   photo: null, color: 0, username: "", bio: "", city: "", spoken: [], interests: [], goal: "", links: [], showInCommunity: false,
 } satisfies z.infer<typeof aboutSchema>;
@@ -298,6 +301,8 @@ export const appStateSchema = z.object({
   logs: z.array(studyLogSchema),
   errors: z.array(errorEntrySchema),
   solved: z.array(z.string()),
+  /** The daily plan. Each date has its own list, so a new day starts empty and old days stay. */
+  days: z.record(isoDateSchema, z.array(taskSchema).max(30)).default({}),
 });
 
 /** Version 2 files are upgraded on read, so nothing a student saved is lost. */

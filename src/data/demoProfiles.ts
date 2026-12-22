@@ -53,6 +53,6 @@ export const DEMO_PROFILES: DemoProfile[] = [
       primarySubject: "economics", secondarySubjects: ["linguistics"], level: "national_contender", weeklyHours: 12, horizon: "1_year",
       days: { mon: "free", tue: "free", wed: "light", thu: "free", fri: "light", sat: "free", sun: "blocked" },
     },
-    targets: ["ieo", "fee-economics", "uklo"],
+    targets: ["ieo", "fee-economics", "onling"],
   },
 ];

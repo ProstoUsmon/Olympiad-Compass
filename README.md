@@ -4,7 +4,7 @@ Find the olympiads a student can really enter in 13 subjects, see why each one f
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 20.9 or newer.
+You need [Node.js](https://nodejs.org) 22.12 or newer (the tests need it; the app itself runs on 20.9+).
 
 ```bash
 npm install
@@ -27,16 +27,13 @@ npm run dev            # http://localhost:3000
 
 | Page | What it does |
 | --- | --- |
-| `/` | Compass of 13 subjects, problem of the week, next finals, and your next step |
+| `/` | Compass of 13 subjects, today's plan, your next step and the next olympiads by date |
 | first visit | An animated compass opens the app once per visit. Then a sign-up page: five steps about the student and an account step with a photo or colour and a username. The app opens only after it. |
 | `/onboarding` | Edit the five-step profile: age, school, country, subjects, time |
-| `/explore` | All 74 olympiads with filters, or press "Find olympiads for me" for your matches in five groups |
+| `/explore` | Olympiads open to Uzbekistan, by month, soonest first, or matched to your profile |
 | `/olympiad/[slug]` | Logo, official website, entry rules, route, calendar, exam, preparation and sources |
 | `/profile` | Photo, colour, about me, links, languages, achievements, backup |
-| `/community` | Discussions, problem of the week, members list and guidelines |
-| `/compare` | Up to three olympiads side by side |
-| `/plan` | Study plan, progress, error log and exports |
-| `/audit` | What has been checked, what has not, and the changelog |
+| `/plan` | Daily plan: write your own list for each day, with a month calendar of olympiad dates |
 
 ## Languages
 
@@ -45,7 +42,7 @@ The language switch is in the sidebar. The first visit follows the browser langu
 - Interface text lives in `src/i18n/sections/`, one file per area. Russian and Uzbek are typed against English, so a missing key fails `npm run typecheck`.
 - Olympiad records store every sentence as `{ en, ru, uz }`. Calendar windows and round names are short keys translated in `src/lib/describe.ts`.
 - Uzbek uses the Latin alphabet with ‘ (U+2018) in o‘ and g‘.
-- Source notes, checked claims and the changelog stay in English, because they quote the official pages. The app says so in Russian and Uzbek.
+- Source notes, and checked claims stay in English, because they quote the official pages. The app says so in Russian and Uzbek.
 - `src/tests/i18n.test.ts` fails on an empty translation, Cyrillic in Uzbek, or English left in Russian.
 
 ## Logos
@@ -54,14 +51,9 @@ The language switch is in the sidebar. The first visit follows the browser langu
 
 Set `NEXT_PUBLIC_LOGO_BASE` if the logo files are served from somewhere other than `/logos/` under the site's base path.
 
-## Community
+## Which olympiads are listed
 
-The community has four parts: discussions (question, study group, resource, olympiad story), the problem of the week, a members list people join by choice, and guidelines.
-
-- On a static site there is no server, so posts are kept in the browser that wrote them (`src/community/local.ts`). Nobody else sees them, and the page says so.
-- In the Claude artifact version the same screens use a shared database (`src/community/artifact.ts`). Each person writes only their own document, `people/{userId}`, and everyone with access reads all of them.
-- To share posts on your own deployment, write a third backend with the same `Backend` interface (`src/community/types.ts`), for example on Supabase or Firebase, and add moderation before you open it to students.
-- Posts that contain phone numbers, emails, social media handles or messenger links are refused. Profile photos are never shown in the community.
+`src/data/olympiads/uzbekistan.ts` decides. Contests closed to Uzbekistan are in `EXCLUDED` and do not appear. Every other olympiad gets a label: on the state list (Cabinet of Ministers resolution 562, annex 2), Uzbekistan has taken part, anyone can register, or open to any country but not confirmed.
 
 ## How a match is scored
 
@@ -92,7 +84,7 @@ The build stops if a "verified" record has no official source or date.
 2. Add what you read to `checkedClaims`, with the link and today's date.
 3. Remove the questions you answered from `openQuestions`.
 4. Set `status: "verified"` and `lastVerifiedDate`.
-5. Add a line to `src/data/changelog.ts` that says what changed and why.
+5. If Uzbekistan cannot enter it, add its slug to `EXCLUDED` in `uzbekistan.ts`.
 6. Run `npm run validate:data`.
 
 ### Use of AI
@@ -105,7 +97,7 @@ The opening animation, the sign-up course, confetti on good moments, cards that 
 
 ## Privacy
 
-There is no server, so the account has no password and no email: it is the profile saved in this browser. The profile, photo, study log and error log stay in the browser's `localStorage`. A photo is cut to a 256 px square before it is saved. The app asks for age and birth month, never a full birth date. Backups are a JSON file you download and import again. Data from version 2 is moved to version 3 on first load.
+There is no server, so the account has no password and no email: it is the profile saved in this browser. The profile, photo, and daily plans stay in the browser's `localStorage`. A photo is cut to a 256 px square before it is saved. The app asks for age and birth month, never a full birth date. Backups are a JSON file you download and import again. Data from version 2 is moved to version 3 on first load.
 
 ## Stack
 

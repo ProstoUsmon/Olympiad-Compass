@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, CalendarPlus } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarPlus, FileText, Search } from "lucide-react";
 import clsx from "clsx";
 import { getOlympiad } from "@/data/olympiads";
 import { NATIONAL_ROUTES } from "@/data/countries";
@@ -20,18 +20,19 @@ import { soloChecklist } from "@/lib/playbooks";
 import { buildMilestones } from "@/lib/planGenerator";
 import { toast } from "@/lib/toast";
 import { useAppState, useReady, useToday } from "@/lib/useAppState";
-import type { Olympiad } from "@/lib/types";
+import type { Olympiad, Resource } from "@/lib/types";
 import { CalendarStrip } from "../CalendarStrip";
 import { EditionDate } from "../EditionDate";
 import { FunnelStepper } from "../FunnelStepper";
 import { MatchBreakdownCard } from "../MatchBreakdownCard";
-import { CompareButton, TargetButton } from "../OlympiadCard";
+import { TargetButton } from "../OlympiadCard";
 import { OlympiadLogo } from "../OlympiadLogo";
 import { SubjectIcon } from "../SubjectIcon";
+import { UzBadge } from "../UzBadge";
 import { VerificationBadge } from "../VerificationBadge";
 import { Button, ButtonLink, Notice, Out, Ring, Tabs, Tag } from "../ui";
 
-type Tab = "overview" | "calendar" | "exam" | "prepare" | "sources";
+type Tab = "overview" | "exam" | "prepare";
 const BAR = ["bg-course", "bg-water", "bg-land", "bg-contour"];
 
 const Steps = ({ items }: { items: string[] }) => (
@@ -89,6 +90,7 @@ export function OlympiadView({ slug }: { slug: string }) {
               <p className="flex flex-wrap items-center gap-2">
                 <span className="font-sans text-lg font-bold tracking-tight">{o.shortName}</span>
                 <Tag tone={o.category === "global_flagship" ? "course" : "land"}>{t.categories[o.category].label}</Tag>
+                <UzBadge o={o} />
                 {o.subjects.map((s) => <Tag key={s}><SubjectIcon id={s} className="size-3.5" />{pick(getSubject(s).short, lang)}</Tag>)}
               </p>
               <h1 className="mt-2">{pick(o.name, lang)}</h1>
@@ -105,7 +107,7 @@ export function OlympiadView({ slug }: { slug: string }) {
                 )}
                 <TargetButton slug={o.slug} name={o.shortName} />
                 <Button tone="ghost" onClick={() => void saveDates()}><CalendarPlus aria-hidden className="size-4" />{d.saveDates}</Button>
-                <CompareButton slug={o.slug} name={o.shortName} />
+                <Button onClick={() => setTab("prepare")}><FileText aria-hidden className="size-4" />{d.past}</Button>
               </div>
               {o.website && <p className="mt-2 text-sm text-soft">{new URL(o.website).hostname.replace(/^www\./, "")} · <VerificationBadge verification={v} showDate /></p>}
             </div>
@@ -132,13 +134,11 @@ export function OlympiadView({ slug }: { slug: string }) {
 
         <div className="mt-8 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0">
-            <Tabs<Tab> label={d.sections} value={tab} onChange={setTab} tabs={(["overview", "calendar", "exam", "prepare", "sources"] as const).map((id) => ({ id, label: d.tabs[id] }))} />
+            <Tabs<Tab> label={d.sections} value={tab} onChange={setTab} tabs={(["overview", "exam", "prepare"] as const).map((id) => ({ id, label: d.tabs[id] }))} />
             <div key={tab} role="tabpanel" className="enter pt-8">
-              {tab === "overview" && <Overview o={o} />}
-              {tab === "calendar" && <Calendar o={o} now={now} />}
+              {tab === "overview" && <><Overview o={o} /><div className="mt-12"><h2 className="mb-5">{d.when}</h2><Calendar o={o} now={now} /></div><details className="mt-12 border-y border-line py-3"><summary className="min-h-9 cursor-pointer font-medium">{d.factsFrom}</summary><div className="pt-4"><Sources o={o} /></div></details></>}
               {tab === "exam" && <Exam o={o} />}
               {tab === "prepare" && <Prepare o={o} />}
-              {tab === "sources" && <Sources o={o} />}
             </div>
           </div>
 
@@ -248,7 +248,7 @@ function Calendar({ o, now }: { o: Olympiad; now: string }) {
     <section className="reveal">
       {upcoming.length > 0 && (
         <>
-          <h2 className="mb-4">{d.upcoming}</h2>
+          <h3 className="mb-4">{d.upcoming}</h3>
           <ul className="mb-8 space-y-3">
             {upcoming.map((e) => (
               <li key={e.start} className="rounded-xl bg-wash px-4 py-3">
@@ -300,24 +300,42 @@ function Exam({ o }: { o: Olympiad }) {
   );
 }
 
+function ResourceList({ items }: { items: Resource[] }) {
+  const { t, lang } = useT();
+  const d = t.olympiad;
+  if (items.length === 0) return null;
+  return (
+    <ul className="divide-y divide-line border-y border-line">
+      {items.map((r) => (
+        <li key={r.id} className="grid gap-x-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+          <span className="text-sm text-soft sm:pt-0.5">{d.kind[r.kind]}</span>
+          <span>
+            {r.url ? <Out href={r.url}>{r.title}</Out> : <span className="font-medium">{r.title}</span>}
+            <span className="block text-soft">{pick(r.note, lang)}{!r.url && ` ${d.findBook}`}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Prepare({ o }: { o: Olympiad }) {
   const { t, lang } = useT();
   const d = t.olympiad;
+  const all = o.prep.resources.map(getResource).filter((r) => r !== undefined);
+  const past = all.filter((r) => r.kind === "archive" || r.kind === "judge");
+  const books = all.filter((r) => !past.includes(r));
+  const search = `https://www.google.com/search?q=${encodeURIComponent(`${o.name.en} past papers problems with solutions pdf`)}`;
   const partners = o.counterparts.map(getOlympiad).filter((c): c is Olympiad => c !== undefined);
   return (
     <section className="reveal">
+      <h2>{d.past}</h2>
+      <p className="mt-2 mb-4 max-w-[62ch] text-soft">{d.pastBody}</p>
+      <ResourceList items={past} />
+      <a href={search} target="_blank" rel="noreferrer noopener" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-line-strong px-4 font-medium hover:border-ink hover:bg-wash"><Search aria-hidden className="size-4" />{d.searchPast}</a>
+      <h2 className="mt-12 mb-2">{d.materials}</h2>
       <p className="mb-5 text-soft">{d.prepHours(t.common.hoursRange(o.prep.hours[0], o.prep.hours[1]), t.intensity[o.prep.intensity])}</p>
-      <ul className="divide-y divide-line border-y border-line">
-        {o.prep.resources.map(getResource).filter((r) => r !== undefined).map((r) => (
-          <li key={r.id} className="grid gap-x-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
-            <span className="text-sm text-soft sm:pt-0.5">{d.kind[r.kind]}</span>
-            <span>
-              {r.url ? <Out href={r.url}>{r.title}</Out> : <span className="font-medium">{r.title}</span>}
-              <span className="block text-soft">{pick(r.note, lang)}{!r.url && ` ${d.findBook}`}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <ResourceList items={books} />
       {partners.length > 0 && (
         <>
           <h3 className="mt-10 mb-4">{d.pair}</h3>
@@ -346,7 +364,6 @@ function Sources({ o }: { o: Olympiad }) {
   const v = o.verification;
   return (
     <section className="reveal">
-      <h2 className="mb-4">{d.factsFrom}</h2>
       <p className="mb-4"><VerificationBadge verification={v} showDate /></p>
       <p className="max-w-[68ch]" lang="en">{v.sourceNotes}</p>
       <p className="mt-2 max-w-[68ch] text-soft">{d.urlNote[v.urlStatus]} {lang !== "en" && t.app.evidenceEnglish}</p>

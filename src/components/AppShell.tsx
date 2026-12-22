@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { BookOpenCheck, Compass, GitCompareArrows, House, Menu, MessagesSquare, Monitor, Moon, PanelRightClose, PanelRightOpen, Sun, UserRound, X, CalendarRange } from "lucide-react";
+import { Compass, House, Menu, Monitor, Moon, PanelRightClose, PanelRightOpen, Sun, UserRound, X, CalendarRange } from "lucide-react";
 import clsx from "clsx";
 import { LANGS, LANG_INFO, type Lang } from "@/i18n/core";
 import { setLang, useT } from "@/i18n/store";
@@ -14,15 +14,12 @@ import { Avatar, Ring, Segmented } from "./ui";
 import { Splash } from "./Splash";
 import { SignupView } from "./views/SignupView";
 
-type NavId = "home" | "explore" | "plan" | "compare" | "community" | "profile" | "audit";
+type NavId = "home" | "explore" | "plan" | "profile";
 const NAV: { id: NavId; href: string; Icon: typeof House; mobile: boolean }[] = [
   { id: "home", href: "/", Icon: House, mobile: true },
   { id: "explore", href: "/explore", Icon: Compass, mobile: true },
   { id: "plan", href: "/plan", Icon: CalendarRange, mobile: true },
-  { id: "community", href: "/community", Icon: MessagesSquare, mobile: true },
   { id: "profile", href: "/profile", Icon: UserRound, mobile: true },
-  { id: "compare", href: "/compare", Icon: GitCompareArrows, mobile: false },
-  { id: "audit", href: "/audit", Icon: BookOpenCheck, mobile: false },
 ];
 
 const SIDEBAR_KEY = "olympiad-compass:sidebar";
@@ -68,10 +65,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
-  const { demo, profile, compare } = state;
-  const badge = (id: NavId) => (id === "compare" && compare.length > 0 ? compare.length : null);
+  const { demo, profile } = state;
   // First visit: register before the app opens. The page about checked facts stays open to everyone.
-  const needsSignup = ready && !profile && !demo && path !== "/audit";
+  const needsSignup = ready && !profile && !demo;
   useEffect(() => {
     if (ready && !needsSignup) document.documentElement.classList.remove("no-account");
   }, [ready, needsSignup]);
@@ -114,22 +110,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="shell block py-2 text-[0.9375rem] text-stop">{t.app.saveFailed}</span>
             </p>
           )}
-          <main id="main" key={path} className="page flex-1 pb-24 lg:pb-16 print:pb-0">{children}</main>
+          <main id="main" key={path} className="page overflow-x-clip flex-1 pb-24 lg:pb-16 print:pb-0">{children}</main>
           <footer className="border-t border-line bg-wash pb-20 lg:pb-0 print:hidden">
-            <div className="shell grid gap-4 py-8 text-[0.9375rem] text-soft md:grid-cols-[1fr_auto]">
+            <div className="shell grid gap-4 py-8 text-[0.9375rem] text-soft">
               <p className="max-w-[70ch]">{t.app.disclaimer} {t.shell.footer}</p>
-              <p><Link href="/audit" className="link">{t.shell.checked}</Link></p>
             </div>
           </footer>
         </div>
 
         <aside aria-label={t.shell.sidebar} className="sticky top-0 hidden h-dvh border-l border-line bg-wash lg:block print:hidden">
-          <Sidebar collapsed={collapsed} onToggle={toggleCollapsed} path={path} badge={badge} />
+          <Sidebar collapsed={collapsed} onToggle={toggleCollapsed} path={path} />
         </aside>
       </div>
 
       <nav aria-label={t.nav.main} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden print:hidden">
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-4">
           {NAV.filter((n) => n.mobile).map((n) => {
             const on = isCurrent(path, n.href);
             return (
@@ -154,7 +149,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="sr-only">{t.nav.closeMenu}</span>
               </button>
             </div>
-            <Sidebar collapsed={false} path={path} badge={badge} inDrawer />
+            <Sidebar collapsed={false} path={path} inDrawer />
           </div>
         </div>
       )}
@@ -166,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function Sidebar({ collapsed, onToggle, path, badge, inDrawer = false }: { collapsed: boolean; onToggle?: () => void; path: string; badge: (id: NavId) => number | null; inDrawer?: boolean }) {
+function Sidebar({ collapsed, onToggle, path, inDrawer = false }: { collapsed: boolean; onToggle?: () => void; path: string; inDrawer?: boolean }) {
   const { t } = useT();
   const { profile, about } = useAppState();
   const ready = useReady();
@@ -221,7 +216,6 @@ function Sidebar({ collapsed, onToggle, path, badge, inDrawer = false }: { colla
         <ul ref={listRef} className="space-y-0.5">
           {NAV.map((n) => {
             const on = isCurrent(path, n.href);
-            const count = badge(n.id);
             return (
               <li key={n.id}>
                 <Link
@@ -232,7 +226,6 @@ function Sidebar({ collapsed, onToggle, path, badge, inDrawer = false }: { colla
                 >
                   <n.Icon aria-hidden className="size-[1.15rem] shrink-0" />
                   <span className={clsx(collapsed ? "sr-only" : "flex-1 truncate")}>{t.nav[n.id]}</span>
-                  {count !== null && <span className={clsx("num grid min-w-5 place-items-center rounded-full bg-course px-1.5 text-xs leading-5 text-course-ink", collapsed && "absolute translate-x-3 -translate-y-3")}>{count}</span>}
                 </Link>
               </li>
             );

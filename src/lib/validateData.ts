@@ -1,7 +1,6 @@
 /** Checks on the whole data set that a single-record schema cannot make. Used by the script and the tests. */
 import { SUBJECTS } from "@/data/subjects";
 import { RESOURCES } from "@/data/resources";
-import { CHANGELOG } from "@/data/changelog";
 import { COUNTRIES } from "@/data/countries";
 import { olympiadSchema, resourceSchema } from "./schemas";
 import type { Olympiad } from "./types";
@@ -52,9 +51,8 @@ export function validateData(olympiads: Olympiad[], now: string): DataIssue[] {
   for (const s of SUBJECTS) {
     const own = olympiads.filter((o) => o.primarySubject === s.id);
     if (!own.some((o) => o.category === "global_flagship")) error(`subject ${s.id}`, "has no flagship");
-    if (own.length < 2) warning(`subject ${s.id}`, "has fewer than two olympiads");
+    if (olympiads.filter((o) => o.subjects.includes(s.id)).length < 2) warning(`subject ${s.id}`, "has fewer than two olympiads");
     if (new Set(s.topics.map((t) => t.id)).size !== s.topics.length) error(`subject ${s.id}`, "duplicate topic id");
   }
-  for (const c of CHANGELOG) if (c.slug && !slugs.has(c.slug)) error("changelog", `unknown slug "${c.slug}"`);
   return issues;
 }

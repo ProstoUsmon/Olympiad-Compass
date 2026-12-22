@@ -6,11 +6,14 @@ import { useT } from "@/i18n/store";
 export const SPLASH_KEY = "olympiad-compass:splash";
 const WORD = "Olympiad Compass";
 
+/* Rounded, because the server and the browser can differ in the last digits of sin and cos. */
+const round = (n: number) => Math.round(n * 100) / 100;
+
 /* Stars placed by a fixed rule, so the server and the browser draw the same sky. */
 const STARS = Array.from({ length: 46 }, (_, i) => {
   const a = (i * 137.508 * Math.PI) / 180;
   const r = 0.12 + ((i * 37) % 100) / 115;
-  return { x: 50 + Math.cos(a) * r * 50, y: 46 + Math.sin(a) * r * 46, s: 0.12 + ((i * 13) % 7) / 28, d: ((i * 7) % 24) / 10 };
+  return { x: round(50 + Math.cos(a) * r * 50), y: round(46 + Math.sin(a) * r * 46), s: round(0.12 + ((i * 13) % 7) / 28), d: round(((i * 7) % 24) / 10) };
 });
 
 /**
@@ -75,7 +78,7 @@ export function Splash() {
           <circle className="ring2" cx="60" cy="60" r="50" fill="none" stroke="white" strokeOpacity="0.35" strokeWidth="1" strokeDasharray="2 5" transform="rotate(-90 60 60)" />
           {SUBJECTS.map((sub, i) => {
             const a = ((i * step - 90) * Math.PI) / 180;
-            return <circle key={sub.id} className="tick" cx={60 + Math.cos(a) * 56} cy={60 + Math.sin(a) * 56} r="3.2" fill={`hsl(${sub.hue} 85% 68%)`} style={{ animationDelay: `${0.55 + i * 0.06}s` }} />;
+            return <circle key={sub.id} className="tick" cx={round(60 + Math.cos(a) * 56)} cy={round(60 + Math.sin(a) * 56)} r="3.2" fill={`hsl(${sub.hue} 85% 68%)`} style={{ animationDelay: `${round(0.55 + i * 0.06)}s` }} />;
           })}
           <text x="60" y="20" textAnchor="middle" fontSize="8" fontWeight="700" fill="#ffd45c" className="tick" style={{ animationDelay: "1.5s" }}>N</text>
           <g className="spin">
@@ -85,7 +88,7 @@ export function Splash() {
           </g>
         </svg>
         <p className="word font-serif text-[clamp(2.1rem,6vw,3.6rem)] leading-none font-semibold tracking-tight">
-          {[...WORD].map((ch, i) => <span key={i} style={{ animationDelay: `${1.15 + i * 0.035}s` }}>{ch === " " ? "\u00a0" : ch}</span>)}
+          {[...WORD].map((ch, i) => <span key={i} style={{ animationDelay: `${round(1.15 + i * 0.035)}s` }}>{ch === " " ? "\u00a0" : ch}</span>)}
         </p>
         <p className="tag max-w-[32ch] text-lg text-white/75">{s.tagline}</p>
       </div>

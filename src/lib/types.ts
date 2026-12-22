@@ -32,6 +32,7 @@ export type Stream = z.infer<typeof s.streamSchema>;
 export type ErrorReason = z.infer<typeof s.errorReasonSchema>;
 export type StudyLog = z.infer<typeof s.studyLogSchema>;
 export type ErrorEntry = z.infer<typeof s.errorEntrySchema>;
+export type Task = z.infer<typeof s.taskSchema>;
 export type AppState = z.infer<typeof s.appStateSchema>;
 
 /* Results of the matching engine (computed in the reader's language, never stored). */

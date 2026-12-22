@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getOlympiad } from "@/data/olympiads";
 import { buildIcs, fold } from "@/lib/icsExport";
-import { buildMarkdown } from "@/lib/markdownExport";
 import { generatePlan } from "@/lib/planGenerator";
 import { EMPTY_STATE, exportBackup, importBackup } from "@/lib/storage";
 import { NOW, student } from "./fixtures";
@@ -34,23 +33,17 @@ describe("calendar file", () => {
   });
 });
 
-describe("markdown brief", () => {
-  const md = buildMarkdown(profile, targets, plan, { topicsDone: ["math-1-1"], milestonesDone: [] }, NOW);
-  it("includes the student, school, targets and verification dates", () => {
-    expect(md).toContain(profile.school.name);
-    for (const o of targets) expect(md).toContain(o.name.en);
-    expect(md).toContain("Verified, 21 December 2026");
-    expect(md).toContain("- [x] Writing a clear proof");
-  });
-  it("escapes typed text", () => {
-    expect(md).toContain("O'tkir \\*test\\*");
-  });
-});
-
 describe("backup", () => {
   it("survives a round trip", () => {
     const state = { ...EMPTY_STATE, profile, targets: ["imo"], planStart: NOW };
     expect(importBackup(exportBackup(state))).toEqual({ ok: true, state });
+  });
+  it("keeps the daily plan, and reads backups made before it existed", () => {
+    const state = { ...EMPTY_STATE, profile, days: { [NOW]: [{ id: "a", text: "5 problems", done: true }] } };
+    expect(importBackup(exportBackup(state))).toEqual({ ok: true, state });
+    const old = JSON.parse(exportBackup({ ...EMPTY_STATE, profile }));
+    delete old.state.days;
+    expect(importBackup(JSON.stringify(old))).toEqual({ ok: true, state: { ...EMPTY_STATE, profile } });
   });
   it("explains what is wrong with a bad file", () => {
     expect(importBackup("hello")).toMatchObject({ ok: false });
@@ -63,10 +56,7 @@ describe("backup", () => {
 });
 
 describe("exports in other languages", () => {
-  it("writes the brief and calendar in Russian and Uzbek", () => {
-    const ru = buildMarkdown(profile, targets, generatePlan(profile, targets, NOW, "ru"), { topicsDone: [], milestonesDone: [] }, NOW, "ru");
-    expect(ru).toContain("Олимпиадный план");
-    expect(ru).toContain("Международная математическая олимпиада");
+  it("writes the calendar in Uzbek", () => {
     const uz = buildIcs(generatePlan(profile, targets, NOW, "uz").milestones, new Date("2026-12-21T00:00:00Z"), "uz");
     expect(uz.replace(/\r\n /g, "")).toContain("Qoidalar va sanalar");
   });

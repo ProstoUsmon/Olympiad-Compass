@@ -9,12 +9,11 @@ import cards from "./sections/cards";
 import explore from "./sections/explore";
 import olympiad from "./sections/olympiad";
 import home from "./sections/home";
-import community from "./sections/community";
 import profile from "./sections/profile";
-import planPage from "./sections/planPage";
+import backup from "./sections/backup";
 import wizard from "./sections/wizard";
-import misc from "./sections/misc";
 import signup from "./sections/signup";
+import calendar from "./sections/calendar";
 
 const build = (lang: Lang) => ({
   ...core[lang],
@@ -23,15 +22,14 @@ const build = (lang: Lang) => ({
   planText: plan[lang],
   shell: shell[lang],
   signup: signup[lang],
+  calendar: calendar[lang],
   cards: cards[lang],
   explore: explore[lang],
   olympiad: olympiad[lang],
   home: home[lang],
-  community: community[lang],
   profile: profile[lang],
-  planPage: planPage[lang],
+  backup: backup[lang],
   wizard: wizard[lang],
-  ...misc[lang],
 });
 
 export type Dict = ReturnType<typeof build>;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { OLYMPIADS } from "@/data/olympiads";
+import { ALL_OLYMPIADS, OLYMPIADS } from "@/data/olympiads";
+import { EXCLUDED, uzAccess } from "@/data/olympiads/uzbekistan";
 import { SUBJECTS } from "@/data/subjects";
 import { DEMO_PROFILES } from "@/data/demoProfiles";
 import { SUBJECT_IDS, olympiadSchema, profileSchema } from "@/lib/schemas";
@@ -36,5 +37,22 @@ describe("the validator itself", () => {
     expect(edit({ sourceUrl: "" })).toBe(false);
     expect(edit({ checkedClaims: [] })).toBe(false);
     expect(edit({ lastVerifiedDate: null })).toBe(false);
+  });
+});
+
+describe("olympiads for Uzbekistan", () => {
+  const slugs = new Set(OLYMPIADS.map((o) => o.slug));
+  it("leaves out contests that Uzbekistan cannot enter", () => {
+    for (const s of EXCLUDED) {
+      expect(ALL_OLYMPIADS.some((o) => o.slug === s)).toBe(true);
+      expect(slugs.has(s)).toBe(false);
+    }
+    for (const o of OLYMPIADS.filter((x) => x.access.scope === "country")) expect(o.access.countries).toContain("UZ");
+  });
+  it("has every subject olympiad on the state list that the app covers", () => {
+    expect(OLYMPIADS.filter((o) => uzAccess(o) === "official")).toHaveLength(23);
+  });
+  it("has the Caucasus olympiad and IMAS", () => {
+    expect(slugs.has("caucasus") && slugs.has("imas")).toBe(true);
   });
 });

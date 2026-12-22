@@ -3,7 +3,7 @@ import { celebrateFrom } from "@/lib/celebrate";
 import { useTilt } from "@/lib/useTilt";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
-import { Check as CheckIcon, ChevronDown, GitCompareArrows, Plus, Users, User, Wifi } from "lucide-react";
+import { Check as CheckIcon, ChevronDown, Plus, Users, User, Wifi } from "lucide-react";
 import clsx from "clsx";
 import { getOlympiad } from "@/data/olympiads";
 import { getSubject } from "@/data/subjects";
@@ -17,6 +17,7 @@ import { EditionDate } from "./EditionDate";
 import { MatchBreakdownCard, ScoreBar } from "./MatchBreakdownCard";
 import { OlympiadLogo } from "./OlympiadLogo";
 import { SubjectIcon } from "./SubjectIcon";
+import { UzBadge } from "./UzBadge";
 import { VerificationBadge } from "./VerificationBadge";
 import { Button, Ring, Tag, useCountUp } from "./ui";
 
@@ -29,27 +30,9 @@ export function TargetButton({ slug, name, compact = false }: { slug: string; na
     toast(on ? t.toast.removed(name) : t.toast.added(name));
   };
   return (
-    <Button tone={on ? "quiet" : compact ? "ghost" : "outline"} aria-pressed={on} onClick={flip} className={clsx(compact && "size-10 min-h-10 px-0")} title={on ? t.common.inPlan : t.common.addTarget}>
+    <Button tone={on ? "quiet" : compact ? "ghost" : "outline"} aria-pressed={on} onClick={flip} className={clsx(compact && "size-10 min-h-10 px-0!")} title={on ? t.common.inPlan : t.common.addTarget}>
       {on ? <CheckIcon aria-hidden className="pop size-4" /> : <Plus aria-hidden className="size-4" />}
       <span className={clsx(compact && "sr-only")}>{on ? t.common.inPlan : t.common.addTarget}</span>
-      <span className="sr-only">: {name}</span>
-    </Button>
-  );
-}
-
-export function CompareButton({ slug, name, compact = false }: { slug: string; name: string; compact?: boolean }) {
-  const { t } = useT();
-  const { compare } = useAppState();
-  const on = compare.includes(slug);
-  const flip = () => {
-    if (!on && compare.length >= 3) toast(t.common.compareFull, "stop");
-    else if (!on) toast(t.toast.compareAdded(name));
-    actions.toggleCompare(slug);
-  };
-  return (
-    <Button tone={on ? "quiet" : "ghost"} aria-pressed={on} onClick={flip} className={clsx(compact && "size-10 min-h-10 px-0")} title={on ? t.common.inCompare : t.common.addCompare}>
-      {on ? <CheckIcon aria-hidden className="pop size-4" /> : <GitCompareArrows aria-hidden className="size-4" />}
-      <span className={clsx(compact && "sr-only")}>{on ? t.common.inCompare : t.common.addCompare}</span>
       <span className="sr-only">: {name}</span>
     </Button>
   );
@@ -91,14 +74,17 @@ export function OlympiadTile({ o, score, index = 0 }: { o: Olympiad; score?: num
           <Tag key={s} className="px-1.5"><SubjectIcon id={s} className="size-3.5" /><span className="sr-only">{pick(getSubject(s).name, lang)}</span></Tag>
         ))}
         {age && <Tag>{age}</Tag>}
+        <UzBadge o={o} />
         <Tag><ModeIcon o={o} />{t.modes[o.mode]}</Tag>
       </div>
       <div className="mt-auto pt-4">
         <div className="flex items-center justify-between gap-2 border-t border-line pt-3 text-sm text-soft">
-          <span className="min-w-0 truncate"><EditionDate olympiad={o} now={now} /></span>
+          <span className="min-w-0">
+            <span className="block"><EditionDate olympiad={o} now={now} /></span>
+            {o.website && <a href={o.website} target="_blank" rel="noreferrer noopener" className="link relative z-10 block truncate">{new URL(o.website).hostname.replace(/^www\./, "")}</a>}
+          </span>
           <span className="relative z-10 flex shrink-0 gap-0.5">
             <TargetButton slug={o.slug} name={o.shortName} compact />
-            <CompareButton slug={o.slug} name={o.shortName} compact />
           </span>
         </div>
       </div>
@@ -138,6 +124,7 @@ export function MatchCard({ match, showPartners = false, index = 0 }: { match: M
         </div>
         <p className="mt-1.5 max-w-[70ch] text-soft">{pick(o.summary, lang)}</p>
         <div className="mt-3 flex flex-wrap gap-2">
+          <UzBadge o={o} />
           {blocker && <Tag tone={blocker.kind === "stop" ? "stop" : "ochre"}>{blocker.title}</Tag>}
           <Tag>{t.categories[o.category].label}</Tag>
           <Tag>{t.formats[o.entryFormat].short}</Tag>
@@ -163,7 +150,6 @@ export function MatchCard({ match, showPartners = false, index = 0 }: { match: M
             {open ? t.cards.hideReasons : t.cards.whyScore}
           </Button>
           <TargetButton slug={o.slug} name={o.shortName} />
-          <CompareButton slug={o.slug} name={o.shortName} />
         </div>
         {open && (
           <div id={panel} className="unfold mt-3 max-w-3xl rounded-xl bg-wash p-5">

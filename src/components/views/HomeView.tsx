@@ -2,26 +2,21 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { ArrowRight } from "lucide-react";
-import { OLYMPIADS, getOlympiad } from "@/data/olympiads";
-import { DEMO_PROFILES } from "@/data/demoProfiles";
+import { OLYMPIADS } from "@/data/olympiads";
 import { SUBJECTS, getSubject } from "@/data/subjects";
-import { weeklyProblems } from "@/data/problems";
 import { pick } from "@/i18n/core";
 import { useT } from "@/i18n/store";
-import { formatShort, hours } from "@/i18n/format";
+import { formatShort } from "@/i18n/format";
 import { nextFinal, upcomingEditions } from "@/lib/calendar";
 import { groupMatches, matchAll, matchOne } from "@/lib/matchingEngine";
-import { generatePlan, phaseOn } from "@/lib/planGenerator";
-import { progressOn } from "@/lib/tracker";
+import { addDays } from "@/lib/dates";
+import { buildMilestones } from "@/lib/planGenerator";
 import { useAppState, useReady, useTargets, useToday } from "@/lib/useAppState";
 import type { Profile } from "@/lib/types";
 import { CompassDial } from "../CompassDial";
 import { DemoProfilesBar } from "../DemoProfilesBar";
 import { EditionDate } from "../EditionDate";
-import { MatchBreakdownCard } from "../MatchBreakdownCard";
 import { OlympiadLogo } from "../OlympiadLogo";
-import { SubjectIcon } from "../SubjectIcon";
-import { VerificationBadge } from "../VerificationBadge";
 import { Avatar, ButtonLink, Ring } from "../ui";
 
 export function HomeView() {
@@ -34,9 +29,7 @@ export function HomeView() {
         {ready && profile ? <Dashboard profile={profile} /> : <Intro />}
         <CompassDial key={profile?.primarySubject ?? "start"} initial={profile?.primarySubject ?? "mathematics"} />
       </div>
-      <Weekly />
       <Season />
-      {!(ready && profile) && <HowItDecides />}
     </div>
   );
 }
@@ -64,15 +57,14 @@ function Dashboard({ profile }: { profile: Profile }) {
   const now = useToday();
   const state = useAppState();
   const targets = useTargets();
-  const { top, plan, progress } = useMemo(() => {
-    const start = state.planStart ?? now;
-    const plan = generatePlan(profile, targets, start, lang);
+  const { top, dates } = useMemo(() => {
     const groups = groupMatches(matchAll(profile, now, undefined, lang));
-    return { plan, top: [...groups.eligible_now.slice(0, 2), ...groups.feeders].slice(0, 3), progress: progressOn(state.logs, profile, plan.weeklyMinutes, start, now) };
-  }, [profile, targets, state.planStart, state.logs, now, lang]);
-  const nextDates = plan.milestones.filter((m) => m.date >= now && !state.milestonesDone.includes(m.id)).slice(0, 2);
+    return { top: [...groups.eligible_now.slice(0, 2), ...groups.feeders].slice(0, 3), dates: buildMilestones(profile, targets, now, addDays(now, 730), lang) };
+  }, [profile, targets, now, lang]);
+  const nextDates = dates.filter((m) => !state.milestonesDone.includes(m.id)).slice(0, 2);
   const focus = targets[0] ? matchOne(profile, targets[0], now, lang) : top[0];
-  const weekShare = plan.weeklyMinutes > 0 ? Math.round((progress.weekMinutes / plan.weeklyMinutes) * 100) : 0;
+  const tasks = state.days[now] ?? [];
+  const done = tasks.filter((x) => x.done).length;
 
   return (
     <div className="enter">
@@ -90,10 +82,9 @@ function Dashboard({ profile }: { profile: Profile }) {
         </Link>
       )}
       <dl className="mt-6 divide-y divide-line border-y border-line">
-        <Row label={h.thisWeek}>
-          <span className="flex items-center gap-3"><Ring value={weekShare} size={34} stroke={3.5} label={`${weekShare}%`}>{""}</Ring>{h.logged(hours(progress.weekMinutes, lang), hours(plan.weeklyMinutes, lang))}</span>
+        <Row label={h.todayPlan}>
+          {tasks.length === 0 ? h.nothingToday : <span className="flex items-center gap-3"><Ring value={done} max={tasks.length} size={34} stroke={3.5} label={t.calendar.doneOf(done, tasks.length)}>{""}</Ring>{t.calendar.doneOf(done, tasks.length)}</span>}
         </Row>
-        <Row label={h.phase}>{t.planText.phases[phaseOn(plan, now).id].title}</Row>
         {nextDates.map((m) => <Row key={m.id} label={formatShort(m.date, lang)}>{m.title}</Row>)}
         {top.length > 0 && (
           <Row label={h.best}>
@@ -122,30 +113,11 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
   </div>
 );
 
-function Weekly() {
-  const { t, lang } = useT();
-  const now = useToday();
-  const p = weeklyProblems(now, 1)[0]!;
-  return (
-    <section className="reveal mb-14 grid gap-6 rounded-2xl border border-line bg-wash p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center" style={{ ["--hue" as string]: getSubject(p.subject).hue }}>
-      <div className="flex gap-4">
-        <span className="logo-emblem logo-icon grid size-12 shrink-0 place-items-center rounded-xl"><SubjectIcon id={p.subject} className="size-6" /></span>
-        <div>
-          <p className="text-sm font-medium text-course">{t.home.weekly}</p>
-          <h2 className="mt-0.5 font-sans text-xl font-semibold">{pick(p.title, lang)}</h2>
-          <p className="mt-1 max-w-[62ch] text-soft">{pick(p.body, lang)}</p>
-        </div>
-      </div>
-      <ButtonLink href="/community" tone="outline">{t.home.openCommunity}</ButtonLink>
-    </section>
-  );
-}
-
 function Season() {
   const { t, lang } = useT();
   const now = useToday();
   const finals = useMemo(
-    () => OLYMPIADS.filter((o) => o.category === "global_flagship").map((o) => ({ o, at: nextFinal(o, now).start, place: upcomingEditions(o, now)[0]?.place })).sort((a, b) => a.at.localeCompare(b.at)),
+    () => OLYMPIADS.filter((o) => upcomingEditions(o, now).length > 0).map((o) => ({ o, at: nextFinal(o, now).start, place: upcomingEditions(o, now)[0]?.place })).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 10),
     [now],
   );
   return (
@@ -163,32 +135,7 @@ function Season() {
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-function HowItDecides() {
-  const { t, lang } = useT();
-  const now = useToday();
-  const sample = DEMO_PROFILES[0]!;
-  const olympiad = getOlympiad("ijso")!;
-  const match = useMemo(() => matchOne(sample.profile, olympiad, now, lang), [sample, olympiad, now, lang]);
-  return (
-    <section className="reveal border-t border-line py-14">
-      <div className="grid gap-x-12 gap-y-4 md:grid-cols-2">
-        <div>
-          <h2>{t.home.decides}</h2>
-          <p className="mt-3 max-w-[52ch] text-soft">{t.home.decidesBody}</p>
-        </div>
-        <div className="md:pt-11">
-          <p className="max-w-[52ch] text-soft">{t.home.realResult(pick(olympiad.name, lang))}</p>
-          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <VerificationBadge verification={olympiad.verification} showDate />
-            <Link href="/audit" className="link">{t.home.howChecked}</Link>
-          </p>
-        </div>
-      </div>
-      <div className="mt-8 rounded-xl bg-wash p-6"><MatchBreakdownCard match={match} wide /></div>
+      <ButtonLink href="/explore" className="mt-6">{t.home.browse(OLYMPIADS.length)}</ButtonLink>
     </section>
   );
 }

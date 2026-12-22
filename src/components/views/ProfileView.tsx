@@ -9,7 +9,6 @@ import { countryName } from "@/data/countries";
 import { SUBJECTS, getSubject } from "@/data/subjects";
 import { pick } from "@/i18n/core";
 import { useT } from "@/i18n/store";
-import { hours } from "@/i18n/format";
 import { completeness } from "@/lib/profileScore";
 import { LINK_KINDS, SPOKEN, aboutSchema } from "@/lib/schemas";
 import { store } from "@/lib/storage";
@@ -17,7 +16,7 @@ import { toast } from "@/lib/toast";
 import { newId, useAppState, useReady, useToday } from "@/lib/useAppState";
 import type { About, Achievement, SubjectId } from "@/lib/types";
 import { DemoProfilesBar } from "../DemoProfilesBar";
-import { BackupButtons } from "../ExportPanel";
+import { BackupButtons } from "../BackupButtons";
 import { RestoreBackup } from "../RestoreBackup";
 import { SubjectIcon } from "../SubjectIcon";
 import { AVATAR_COLORS, Avatar, Button, ButtonLink, Empty, Field, PageHead, Ring, Tag } from "../ui";
@@ -59,10 +58,10 @@ export function ProfileView() {
     const parsed = aboutSchema.safeParse({ ...draft, links: draft.links.filter((l) => l.url.trim()) });
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      setError(issue?.path[0] === "username" ? p.usernameBad : issue?.path[0] === "links" ? t.community.badLink : (issue?.message ?? t.toast.failed));
+      setError(issue?.path[0] === "username" ? p.usernameBad : issue?.path[0] === "links" ? p.badLink : (issue?.message ?? t.toast.failed));
       return;
     }
-    if (parsed.data.links.some((l) => !l.url.startsWith("https://"))) return setError(t.community.badLink);
+    if (parsed.data.links.some((l) => !l.url.startsWith("https://"))) return setError(p.badLink);
     setError("");
     store.set((s) => ({ ...s, about: parsed.data }));
     setDirty(false);
@@ -87,7 +86,6 @@ export function ProfileView() {
   };
 
   const percent = completeness(profile, draft);
-  const logged = state.logs.reduce((s, l) => s + l.minutes, 0);
   const subjects: SubjectId[] = [profile.primarySubject, ...profile.secondarySubjects];
 
   return (
@@ -125,7 +123,7 @@ export function ProfileView() {
           </div>
         </div>
         <dl className="grid grid-cols-3 border-t border-line">
-          {[[p.stats.targets, state.targets.length], [p.stats.solved, state.solved.length], [p.stats.logged, hours(logged, lang)]].map(([label, value]) => (
+          {[[p.stats.targets, state.targets.length], [p.stats.days, Object.keys(state.days).length], [p.stats.done, Object.values(state.days).flat().filter((x) => x.done).length]].map(([label, value]) => (
             <div key={String(label)} className="px-5 py-4 text-center sm:px-8 sm:text-left">
               <dt className="text-sm text-soft">{label}</dt>
               <dd className="font-serif text-2xl font-semibold num">{value}</dd>
@@ -227,12 +225,7 @@ export function ProfileView() {
 
         <section>
           <h2 className="mb-5">{p.sections.privacy}</h2>
-          <div className="rounded-xl bg-wash p-4">
-            <p className="font-medium">{p.community}</p>
-            <p className="mt-1 text-sm text-soft">{p.communityHint}</p>
-            <ButtonLink href="/community" className="mt-3">{p.goCommunity}</ButtonLink>
-          </div>
-          <h3 className="mt-6">{p.backup}</h3>
+          <h3>{p.backup}</h3>
           <p className="mt-1 mb-3 text-sm text-soft">{p.backupHint}</p>
           <div className="flex flex-wrap items-start gap-2">
             <BackupButtons name={profile.name} />
@@ -301,7 +294,7 @@ function Achievements({ now }: { now: string }) {
         </div>
         <form className="space-y-4 rounded-xl bg-wash p-5" onSubmit={(e) => { e.preventDefault(); add(); }}>
           <p className="font-medium">{p.achTitle}</p>
-          <Field label={t.community.postTitle}>{(a) => <input {...a} className="field" value={title} maxLength={120} placeholder="IJSO 2026" onChange={(e) => setTitle(e.target.value)} />}</Field>
+          <Field label={p.achName}>{(a) => <input {...a} className="field" value={title} maxLength={120} placeholder="IJSO 2026" onChange={(e) => setTitle(e.target.value)} />}</Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={p.achYear}>{(a) => <input {...a} className="field num" inputMode="numeric" value={year} onChange={(e) => setYear(Math.min(2100, Math.max(2000, Number(e.target.value.replace(/\D/g, "").slice(0, 4)) || 2000)))} />}</Field>
             <Field label={p.achSubject}>{(a) => (
