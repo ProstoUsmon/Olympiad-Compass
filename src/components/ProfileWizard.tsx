@@ -200,7 +200,7 @@ export function ProfileWizard({ initial, onSave, compact = false, onStep, finalL
                 {SUBJECTS.filter((s) => s.id !== draft.primarySubject).map((s) => {
                   const on = extras.includes(s.id);
                   return (
-                    <label key={s.id} className={`flex min-h-11 items-center gap-2 rounded-full border px-4 ${on ? "border-course bg-course-soft" : "border-line-strong"} ${!on && extras.length >= 2 ? "opacity-50" : ""}`}>
+                    <label key={s.id} className={`flex min-h-11 items-center gap-2 border px-4 ${on ? "border-course bg-course-soft" : "border-line-strong"} ${!on && extras.length >= 2 ? "opacity-50" : ""}`}>
                       <input type="checkbox" className="size-4 accent-(--course)" checked={on} disabled={!on && extras.length >= 2} onChange={() => toggleSecond(s.id)} />
                       {pick(s.short, lang)}
                     </label>

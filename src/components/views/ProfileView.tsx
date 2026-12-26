@@ -17,6 +17,7 @@ import { newId, useAppState, useReady, useToday } from "@/lib/useAppState";
 import type { About, Achievement, SubjectId } from "@/lib/types";
 import { DemoProfilesBar } from "../DemoProfilesBar";
 import { BackupButtons } from "../BackupButtons";
+import { GirihWall } from "../Girih";
 import { RestoreBackup } from "../RestoreBackup";
 import { SubjectIcon } from "../SubjectIcon";
 import { AVATAR_COLORS, Avatar, Button, ButtonLink, Empty, Field, PageHead, Ring, Tag } from "../ui";
@@ -91,25 +92,21 @@ export function ProfileView() {
   return (
     <div className="shell pb-24">
       {/* Profile card */}
-      <section className="enter relative mt-8 overflow-hidden rounded-2xl border border-line" style={{ ["--hue" as string]: getSubject(profile.primarySubject).hue }}>
-        <div className="logo-emblem h-28 sm:h-36">
-          <svg aria-hidden viewBox="0 0 800 140" preserveAspectRatio="none" className="size-full">
-            {[0, 1, 2, 3].map((i) => <path key={i} className="logo-line contour-draw" fill="none" strokeWidth="1.4" style={{ animationDelay: `${i * 140}ms` }} d={`M0 ${110 - i * 22}C160 ${60 - i * 18} 300 ${140 - i * 20} 460 ${95 - i * 22}S700 ${40 - i * 15} 800 ${80 - i * 20}`} />)}
-          </svg>
-        </div>
+      <section className="enter relative mt-8 overflow-hidden border-2 border-line-strong" style={{ ["--hue" as string]: getSubject(profile.primarySubject).hue }}>
+        <div className="h-36 sm:h-48"><GirihWall cell={72} /></div>
         <div className="flex flex-col gap-5 px-5 pb-6 sm:flex-row sm:items-end sm:px-8">
           <div className="relative -mt-14 shrink-0 self-start sm:-mt-16">
-            <span className="block rounded-full bg-paper p-1.5">
+            <span className="oct block bg-paper p-1.5">
               <span className="relative block">
                 <Ring value={percent} size={124} stroke={5} label={p.complete(percent)}>{""}</Ring>
                 <span className="absolute inset-[9px]"><Avatar name={profile.name} photo={draft.photo} color={draft.color} size={106} /></span>
               </span>
             </span>
-            <button type="button" onClick={() => file.current?.click()} className="absolute right-1 bottom-1 grid size-10 place-items-center rounded-full bg-course text-course-ink shadow-lg hover:brightness-110">
+            <button type="button" onClick={() => file.current?.click()} className="absolute right-1 bottom-1 grid size-10 place-items-center bg-course text-course-ink hover:brightness-110">
               <Camera aria-hidden className="size-5" /><span className="sr-only">{p.choose}</span>
             </button>
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 sm:pt-6">
             <h1 className="text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)]">{profile.name}</h1>
             <p className="text-soft">{[draft.username && `@${draft.username}`, profile.school.name, [draft.city || profile.region, countryName(profile.country, lang)].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -126,7 +123,7 @@ export function ProfileView() {
           {[[p.stats.targets, state.targets.length], [p.stats.days, Object.keys(state.days).length], [p.stats.done, Object.values(state.days).flat().filter((x) => x.done).length]].map(([label, value]) => (
             <div key={String(label)} className="px-5 py-4 text-center sm:px-8 sm:text-left">
               <dt className="text-sm text-soft">{label}</dt>
-              <dd className="font-serif text-2xl font-semibold num">{value}</dd>
+              <dd className="font-serif text-4xl leading-none font-extrabold num">{value}</dd>
             </div>
           ))}
         </dl>
@@ -150,7 +147,7 @@ export function ProfileView() {
               {AVATAR_COLORS.map((c, i) => (
                 <label key={c} className="relative">
                   <input type="radio" name="avatar-color" className="peer sr-only" checked={draft.color === i} onChange={() => edit({ color: i })} />
-                  <span aria-hidden className="block size-10 cursor-pointer rounded-full ring-offset-2 ring-offset-paper transition peer-checked:ring-3 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-course" style={{ background: c }} />
+                  <span aria-hidden className="block size-10 cursor-pointer ring-offset-2 ring-offset-paper transition peer-checked:ring-3 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-course" style={{ background: c }} />
                   <span className="sr-only">{i + 1}</span>
                 </label>
               ))}
@@ -178,7 +175,7 @@ export function ProfileView() {
               {SPOKEN.map((l) => {
                 const on = draft.spoken.includes(l);
                 return (
-                  <button key={l} type="button" aria-pressed={on} disabled={!on && draft.spoken.length >= 8} onClick={() => edit({ spoken: on ? draft.spoken.filter((x) => x !== l) : [...draft.spoken, l] })} className={clsx("min-h-9 rounded-full border px-3 text-sm disabled:opacity-40", on ? "border-course bg-course text-course-ink" : "border-line-strong hover:border-ink")}>
+                  <button key={l} type="button" aria-pressed={on} disabled={!on && draft.spoken.length >= 8} onClick={() => edit({ spoken: on ? draft.spoken.filter((x) => x !== l) : [...draft.spoken, l] })} className={clsx("min-h-9 border px-3 text-sm disabled:opacity-40", on ? "border-course bg-course text-course-ink" : "border-line-strong hover:border-ink")}>
                     {t.spoken[l]}
                   </button>
                 );
@@ -194,9 +191,9 @@ export function ProfileView() {
               {draft.interests.length > 0 && (
                 <ul className="mt-2 flex flex-wrap gap-1.5">
                   {draft.interests.map((x) => (
-                    <li key={x} className="pop inline-flex items-center gap-1 rounded-full bg-wash py-1 pr-1 pl-3 text-sm">
+                    <li key={x} className="pop inline-flex items-center gap-1 bg-wash py-1 pr-1 pl-3 text-sm">
                       {x}
-                      <button type="button" onClick={() => edit({ interests: draft.interests.filter((y) => y !== x) })} className="grid size-6 place-items-center rounded-full hover:bg-line"><X aria-hidden className="size-3.5" /><span className="sr-only">{t.common.remove} {x}</span></button>
+                      <button type="button" onClick={() => edit({ interests: draft.interests.filter((y) => y !== x) })} className="grid size-6 place-items-center hover:bg-line"><X aria-hidden className="size-3.5" /><span className="sr-only">{t.common.remove} {x}</span></button>
                     </li>
                   ))}
                 </ul>
@@ -227,7 +224,7 @@ export function ProfileView() {
           <h2 className="mb-5">{p.sections.privacy}</h2>
           <h3>{p.backup}</h3>
           <p className="mt-1 mb-3 text-sm text-soft">{p.backupHint}</p>
-          <div className="flex flex-wrap items-start gap-2">
+          <div data-tour="backup" className="flex flex-wrap items-start gap-2">
             <BackupButtons name={profile.name} />
             <RestoreBackup />
           </div>
@@ -235,7 +232,7 @@ export function ProfileView() {
 
         {(dirty || error) && (
           <div className="fixed inset-x-0 bottom-16 z-30 px-4 lg:bottom-6 lg:left-auto lg:right-[19.5rem] lg:w-auto">
-            <div className="toast mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-xl border border-line bg-paper px-4 py-3 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)]">
+            <div className="toast mx-auto flex max-w-xl flex-wrap items-center gap-3 border-2 border-line-strong bg-paper px-4 py-3">
               <p className={clsx("flex-1 text-sm", error ? "text-stop" : "text-soft")}>{error || p.unsaved}</p>
               <Button tone="ghost" onClick={() => { setDraft(state.about); setDirty(false); setError(""); }}>{t.common.cancel}</Button>
               <Button tone="primary" type="submit">{p.saveChanges}</Button>
@@ -279,7 +276,7 @@ function Achievements({ now }: { now: string }) {
             <ol className="relative space-y-4 border-l-2 border-course/30 pl-6">
               {achievements.map((a) => (
                 <li key={a.id} className="enter relative">
-                  <span aria-hidden className="absolute top-1.5 -left-[1.95rem] size-3.5 rounded-full border-[2.5px] border-course bg-paper" />
+                  <span aria-hidden className="absolute top-1.5 -left-[1.95rem] size-3.5 border-[2.5px] border-course bg-paper" />
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold"><Medal aria-hidden className={clsx("mr-1.5 inline size-4.5 align-[-3px]", medal[a.result])} />{a.title}</p>

@@ -12,6 +12,7 @@ import home from "./sections/home";
 import profile from "./sections/profile";
 import backup from "./sections/backup";
 import wizard from "./sections/wizard";
+import tour from "./sections/tour";
 import signup from "./sections/signup";
 import calendar from "./sections/calendar";
 
@@ -22,6 +23,7 @@ const build = (lang: Lang) => ({
   planText: plan[lang],
   shell: shell[lang],
   signup: signup[lang],
+  tour: tour[lang],
   calendar: calendar[lang],
   cards: cards[lang],
   explore: explore[lang],

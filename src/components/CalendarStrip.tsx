@@ -30,10 +30,10 @@ export function CalendarStrip({ windows, now }: { windows: CalendarWindow[]; now
                 {windowLabel(w, lang)}
                 <span className="block text-sm text-soft">{formatMonths(w.startMonth, w.endMonth, lang)}{w.note && `. ${pick(w.note, lang)}`}</span>
               </p>
-              <div aria-hidden className="relative mt-2 h-3 rounded-full bg-wash sm:mt-0">
+              <div aria-hidden className="relative mt-2 h-3 bg-wash sm:mt-0">
                 <span className="absolute inset-y-[-3px] w-0.5 rounded bg-ink/60" style={{ left: `${((month - 0.5) / 12) * 100}%` }} />
                 {pieces.map(([from, to]) => (
-                  <span key={from} className={clsx("grow-x absolute inset-y-0 rounded-full", COLOURS[w.kind])} style={{ left: `${((from! - 1) / 12) * 100}%`, width: `${((to! - from! + 1) / 12) * 100}%`, animationDelay: `${n * 90}ms` }} />
+                  <span key={from} className={clsx("grow-x absolute inset-y-0", COLOURS[w.kind])} style={{ left: `${((from! - 1) / 12) * 100}%`, width: `${((to! - from! + 1) / 12) * 100}%`, animationDelay: `${n * 90}ms` }} />
                 ))}
               </div>
             </li>

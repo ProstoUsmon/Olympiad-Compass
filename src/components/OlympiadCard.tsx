@@ -1,8 +1,7 @@
 "use client";
 import { celebrateFrom } from "@/lib/celebrate";
-import { useTilt } from "@/lib/useTilt";
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Check as CheckIcon, ChevronDown, Plus, Users, User, Wifi } from "lucide-react";
 import clsx from "clsx";
 import { getOlympiad } from "@/data/olympiads";
@@ -13,13 +12,15 @@ import { ageBadge } from "@/lib/describe";
 import { toast } from "@/lib/toast";
 import { actions, useAppState, useToday } from "@/lib/useAppState";
 import type { Match, Olympiad } from "@/lib/types";
+import { DateBlock } from "./DateBlock";
 import { EditionDate } from "./EditionDate";
+import { Rosette } from "./Girih";
 import { MatchBreakdownCard, ScoreBar } from "./MatchBreakdownCard";
 import { OlympiadLogo } from "./OlympiadLogo";
 import { SubjectIcon } from "./SubjectIcon";
 import { UzBadge } from "./UzBadge";
 import { VerificationBadge } from "./VerificationBadge";
-import { Button, Ring, Tag, useCountUp } from "./ui";
+import { Button, Tag, useCountUp } from "./ui";
 
 export function TargetButton({ slug, name, compact = false }: { slug: string; name: string; compact?: boolean }) {
   const { t } = useT();
@@ -43,50 +44,34 @@ function ModeIcon({ o }: { o: Olympiad }) {
   return o.team.kind === "individual" ? <User aria-hidden className="size-3.5" /> : <Users aria-hidden className="size-3.5" />;
 }
 
-/** A grid card for browsing every olympiad. The whole card opens the details. */
+/** One line on the board: when, what, how to enter. The whole row opens the details. */
 export function OlympiadTile({ o, score, index = 0 }: { o: Olympiad; score?: number; index?: number }) {
-  const card = useRef<HTMLElement>(null);
-  useTilt(card);
   const { t, lang } = useT();
   const now = useToday();
   const age = ageBadge(o, lang);
-  const title = `${pick(o.name, lang)}`;
   return (
-    <article ref={card} className="tile tilt enter group relative flex flex-col rounded-xl border border-line bg-paper p-4 hover:border-line-strong" style={{ animationDelay: `${Math.min(index, 12) * 35}ms`, viewTransitionName: `tile-${o.slug}` }}>
-      <div className="flex items-start gap-3">
-        <OlympiadLogo o={o} size={52} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="font-sans text-lg leading-tight font-semibold">
-              <Link href={`/olympiad/${o.slug}`} className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
-                {o.shortName}
-              </Link>
-            </h3>
-            {score !== undefined ? <Ring value={score} size={38} stroke={3.5} label={t.cards.scoreLabel(score)}>{score}</Ring> : <VerificationBadge verification={o.verification} compact />}
-          </div>
-          <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-soft">{title}</p>
-        </div>
+    <article data-tour="card" className="board-row enter group grid grid-cols-[4.25rem_minmax(0,1fr)_auto] items-start gap-x-4 overflow-hidden border-b border-line px-2 py-4 sm:grid-cols-[6.5rem_auto_minmax(0,1fr)_auto] sm:gap-x-5" style={{ animationDelay: `${Math.min(index, 10) * 40}ms`, viewTransitionName: `tile-${o.slug}` }}>
+      <Rosette subject={o.primarySubject} className="board-star pointer-events-none absolute top-1/2 right-10 z-[-1] hidden size-72 [--spark:transparent] md:block" />
+      <DateBlock o={o} now={now} />
+      <OlympiadLogo o={o} size={60} className="max-sm:hidden" />
+      <div className="min-w-0">
+        <h3 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <Link href={`/olympiad/${o.slug}`} className="text-[2rem] leading-[0.9] after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-course">{o.shortName}</Link>
+          <span className="font-sans text-base leading-snug font-normal text-soft">{pick(o.name, lang)}</span>
+        </h3>
+        <p className="mt-1.5 line-clamp-2 max-w-[68ch] leading-snug">{pick(o.summary, lang)}</p>
+        <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-soft">
+          <UzBadge o={o} />
+          {age && <span>{age}</span>}
+          <span className="inline-flex items-center gap-1"><ModeIcon o={o} />{t.modes[o.mode]}</span>
+          <span className="inline-flex gap-1.5">{o.subjects.slice(0, 3).map((s) => <span key={s}><SubjectIcon id={s} className="size-4" /><span className="sr-only">{pick(getSubject(s).name, lang)}</span></span>)}</span>
+          {o.website && <a href={o.website} target="_blank" rel="noreferrer noopener" className="link relative z-10">{new URL(o.website).hostname.replace(/^www\./, "")}</a>}
+          <span className="sr-only"><EditionDate olympiad={o} now={now} /></span>
+        </p>
       </div>
-      <p className="mt-3 line-clamp-3 text-[0.9375rem] leading-normal">{pick(o.summary, lang)}</p>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        <Tag tone={o.category === "global_flagship" ? "course" : o.category === "feeder" ? "land" : "plain"}>{t.categories[o.category].short}</Tag>
-        {o.subjects.slice(0, 3).map((s) => (
-          <Tag key={s} className="px-1.5"><SubjectIcon id={s} className="size-3.5" /><span className="sr-only">{pick(getSubject(s).name, lang)}</span></Tag>
-        ))}
-        {age && <Tag>{age}</Tag>}
-        <UzBadge o={o} />
-        <Tag><ModeIcon o={o} />{t.modes[o.mode]}</Tag>
-      </div>
-      <div className="mt-auto pt-4">
-        <div className="flex items-center justify-between gap-2 border-t border-line pt-3 text-sm text-soft">
-          <span className="min-w-0">
-            <span className="block"><EditionDate olympiad={o} now={now} /></span>
-            {o.website && <a href={o.website} target="_blank" rel="noreferrer noopener" className="link relative z-10 block truncate">{new URL(o.website).hostname.replace(/^www\./, "")}</a>}
-          </span>
-          <span className="relative z-10 flex shrink-0 gap-0.5">
-            <TargetButton slug={o.slug} name={o.shortName} compact />
-          </span>
-        </div>
+      <div className="relative z-10 flex flex-col items-center gap-1">
+        {score !== undefined && <span className="num font-serif text-3xl leading-none font-extrabold" title={t.cards.scoreLabel(score)}><span aria-hidden>{score}</span><span className="sr-only">{t.cards.scoreLabel(score)}</span></span>}
+        <TargetButton slug={o.slug} name={o.shortName} compact />
       </div>
     </article>
   );
@@ -107,7 +92,7 @@ export function MatchCard({ match, showPartners = false, index = 0 }: { match: M
       <div className="flex items-center gap-3 sm:flex-col sm:items-stretch">
         <OlympiadLogo o={o} size={60} />
         <div className="flex flex-1 items-center gap-3 sm:block">
-          <p className="font-serif text-3xl leading-none font-semibold num sm:mt-2 sm:text-center">
+          <p className="font-serif text-5xl leading-none font-extrabold num sm:mt-2 sm:text-center">
             {shown}
             <span className="sr-only"> {t.cards.outOf100}</span>
           </p>
@@ -116,9 +101,9 @@ export function MatchCard({ match, showPartners = false, index = 0 }: { match: M
       </div>
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h3 className="font-sans text-xl font-semibold">
+          <h3 className="text-[2rem]">
             <Link href={`/olympiad/${o.slug}`} className="hover:text-course hover:underline hover:decoration-1 hover:underline-offset-4">{o.shortName}</Link>
-            <span className="ml-2 text-base font-normal text-soft">{pick(o.name, lang)}</span>
+            <span className="ml-3 font-sans text-base font-normal text-soft">{pick(o.name, lang)}</span>
           </h3>
           <VerificationBadge verification={o.verification} />
         </div>

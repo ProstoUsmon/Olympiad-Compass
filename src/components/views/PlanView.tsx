@@ -81,12 +81,12 @@ function Planner({ profile }: { profile: Profile }) {
 
         <section aria-label={monthTitle(cursor.month, lang)} className="min-w-0">
           <div className="mb-3 flex items-center gap-1">
-            <h2 className="mr-auto text-xl" aria-live="polite">{monthTitle(cursor.month, lang)} {cursor.year}</h2>
+            <h2 className="mr-auto text-3xl" aria-live="polite">{monthTitle(cursor.month, lang)} {cursor.year}</h2>
             <Button tone="ghost" onClick={() => { setDate(now); setCursor({ year: yearOf(now), month: monthOf(now) }); }}>{c.today}</Button>
             <Button tone="ghost" className="size-11 px-0!" aria-label={c.prev} onClick={() => shift(-1)}><ChevronLeft aria-hidden className="size-5" /></Button>
             <Button tone="ghost" className="size-11 px-0!" aria-label={c.next} onClick={() => shift(1)}><ChevronRight aria-hidden className="size-5" /></Button>
           </div>
-          <div ref={grid} onKeyDown={onKey} className="overflow-hidden rounded-xl border border-line">
+          <div ref={grid} data-tour="calendar" onKeyDown={onKey} className="overflow-hidden border-2 border-line-strong">
             <div aria-hidden className="grid grid-cols-7 bg-wash py-2 text-center text-sm text-soft">{DAY_KEYS.map((d) => <span key={d}>{t.days[d].short}</span>)}</div>
             {weeks.map((week) => (
               <div key={week[0]} className="grid grid-cols-7 border-t border-line">
@@ -100,10 +100,10 @@ function Planner({ profile }: { profile: Profile }) {
                       aria-label={[formatDate(d, lang), list.length > 0 && c.doneOf(done, list.length), ...events.map((m) => m.title)].filter(Boolean).join(". ")}
                       className={clsx("flex min-h-14 flex-col items-center gap-1 pt-1.5 transition-colors", d === date ? "bg-course-soft" : "hover:bg-wash", !sameMonth(d, cursor.year, cursor.month) && "opacity-45")}
                     >
-                      <span className={clsx("num grid size-7 place-items-center rounded-full text-[0.9375rem]", d === now ? "bg-course font-semibold text-course-ink" : d === date && "font-semibold text-course")}>{dayOf(d)}</span>
+                      <span className={clsx("num grid size-7 place-items-center text-[0.9375rem]", d === now ? "bg-course font-semibold text-course-ink" : d === date && "font-semibold text-course")}>{dayOf(d)}</span>
                       <span aria-hidden className="flex h-2 items-center gap-1">
-                        {list.length > 0 && <span className={clsx("h-1.5 w-4 rounded-full", done === list.length ? "bg-water" : "bg-line-strong")} />}
-                        {events.length > 0 && <span className="size-2 rounded-full bg-gold" />}
+                        {list.length > 0 && <span className={clsx("h-1.5 w-4", done === list.length ? "bg-water" : "bg-line-strong")} />}
+                        {events.length > 0 && <span className="size-2 bg-gold" />}
                       </span>
                     </button>
                   );
@@ -112,11 +112,11 @@ function Planner({ profile }: { profile: Profile }) {
             ))}
           </div>
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-soft">
-            <li className="flex items-center gap-2"><span aria-hidden className="h-1.5 w-4 rounded-full bg-water" />{t.common.done}</li>
-            <li className="flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-gold" />{c.onDay}</li>
+            <li className="flex items-center gap-2"><span aria-hidden className="h-1.5 w-4 bg-water" />{t.common.done}</li>
+            <li className="flex items-center gap-2"><span aria-hidden className="size-2 bg-gold" />{c.onDay}</li>
           </ul>
 
-          <h2 className="mt-10 mb-3 text-xl">{c.chosen}</h2>
+          <h2 className="mt-10 mb-3 text-3xl">{c.chosen}</h2>
           {targets.length === 0 ? (
             <p className="text-soft">{c.chosenEmpty}</p>
           ) : (
@@ -181,7 +181,7 @@ function DayPlan({ date, plan, targets, marks }: { date: string; plan: Plan; tar
         <h3>{c.myTasks}</h3>
         {tasks.length > 0 && <p className="num text-soft" aria-live="polite">{c.doneOf(done, tasks.length)}</p>}
       </div>
-      <form onSubmit={add} className="mt-3 flex gap-2">
+      <form data-tour="today" onSubmit={add} className="mt-3 flex gap-2">
         <input ref={input} className="field" value={text} maxLength={200} aria-label={c.myTasks} placeholder={c.placeholder} disabled={tasks.length >= 30} onChange={(e) => setText(e.target.value)} />
         <Button type="submit" tone="primary" disabled={!text.trim() || tasks.length >= 30}><Plus aria-hidden className="size-4" />{c.add}</Button>
       </form>
@@ -203,7 +203,7 @@ function DayPlan({ date, plan, targets, marks }: { date: string; plan: Plan; tar
       )}
 
       {ideas.length > 0 && (
-        <details className="mt-8 rounded-xl border border-line">
+        <details data-tour="ideas" className="mt-8 border-2 border-line-strong">
           <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 font-medium"><Lightbulb aria-hidden className="size-4 text-ochre" />{c.ideas}</summary>
           <div className="border-t border-line px-4 pt-3 pb-4">
             <p className="text-sm text-soft">{c.ideasHint}</p>

@@ -16,7 +16,7 @@ const FLAG_LOOK: Record<Flag["kind"], { Icon: typeof Clock; style: string }> = {
 /** The four parts of a score side by side. The empty space is what is missing from 100. */
 export function ScoreBar({ match, className }: { match: Match; className?: string }) {
   return (
-    <div aria-hidden className={clsx("flex h-1.5 gap-px overflow-hidden rounded-full bg-line", match.cap && "opacity-40", className)}>
+    <div aria-hidden className={clsx("flex h-1.5 gap-px overflow-hidden bg-line", match.cap && "opacity-40", className)}>
       {match.parts.map((p) => (
         <span key={p.id} className={clsx("grow-bar", PART_COLOURS[p.id])} style={{ width: `${p.score}%` }} />
       ))}
@@ -55,8 +55,8 @@ export function MatchBreakdownCard({ match, wide = false }: { match: Match; wide
                 <dt>{p.label}</dt>
                 <dd className="num text-soft">{p.score} / {p.max}</dd>
               </div>
-              <div aria-hidden className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
-                <div className={clsx("grow-bar h-full rounded-full", PART_COLOURS[p.id])} style={{ width: `${(p.score / p.max) * 100}%` }} />
+              <div aria-hidden className="mt-1 h-1.5 overflow-hidden bg-line">
+                <div className={clsx("grow-bar h-full", PART_COLOURS[p.id])} style={{ width: `${(p.score / p.max) * 100}%` }} />
               </div>
               <p className="mt-1 text-sm leading-snug text-soft">{p.reason}</p>
             </div>

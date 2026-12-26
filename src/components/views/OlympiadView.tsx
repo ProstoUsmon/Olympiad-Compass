@@ -24,6 +24,7 @@ import type { Olympiad, Resource } from "@/lib/types";
 import { CalendarStrip } from "../CalendarStrip";
 import { EditionDate } from "../EditionDate";
 import { FunnelStepper } from "../FunnelStepper";
+import { Rosette } from "../Girih";
 import { MatchBreakdownCard } from "../MatchBreakdownCard";
 import { TargetButton } from "../OlympiadCard";
 import { OlympiadLogo } from "../OlympiadLogo";
@@ -39,7 +40,7 @@ const Steps = ({ items }: { items: string[] }) => (
   <ul className="space-y-2.5">
     {items.map((s, i) => (
       <li key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2">
-        <span aria-hidden className="mt-[0.45rem] size-3 rounded-full border-2 border-course" />
+        <span aria-hidden className="mt-[0.45rem] size-3 border-2 border-course" />
         {s}
       </li>
     ))}
@@ -64,7 +65,6 @@ export function OlympiadView({ slug }: { slug: string }) {
   const match = useMemo(() => (profile ? matchOne(profile, o, now, lang) : null), [profile, o, now, lang]);
   const v = o.verification;
   const d = t.olympiad;
-  const hue = getSubject(o.primarySubject).hue;
 
   const saveDates = async () => {
     const result = await saveFile(`${o.slug}.ics`, buildIcs(buildMilestones(profile, [o], now, addDays(now, 548), lang), new Date(), lang), "text/calendar");
@@ -74,30 +74,24 @@ export function OlympiadView({ slug }: { slug: string }) {
   return (
     <div>
       <div className="read-progress" aria-hidden />
-      {/* The hero carries the subject's colour as a faint contour map. */}
-      <div className="relative overflow-hidden border-b border-line" style={{ ["--hue" as string]: hue }}>
-        <svg aria-hidden viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid slice" className="logo-emblem absolute inset-0 size-full opacity-70">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <path key={i} className="logo-line contour-draw" fill="none" strokeWidth="1.3" style={{ animationDelay: `${i * 120}ms` }}
-              d={`M-20 ${250 - i * 34}C220 ${180 - i * 30} 380 ${330 - i * 26} 620 ${250 - i * 34}S980 ${150 - i * 30} 1220 ${220 - i * 30}`} />
-          ))}
-        </svg>
+      <div className="glaze relative overflow-hidden">
+        <Rosette subject={o.primarySubject} slow draw className="absolute -top-28 -right-28 size-80 text-[#4c67ea] [--spark:#ffb71b] lg:top-1/2 lg:-right-44 lg:size-[42rem] lg:-translate-y-1/2 [&_path]:[stroke-width:0.7]" />
         <div className="shell relative pt-6 pb-8 sm:pt-8">
           <Link href="/explore" className="inline-flex min-h-10 items-center gap-1.5 text-soft hover:text-ink"><ArrowLeft aria-hidden className="size-4" />{d.back}</Link>
           <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-start">
-            <OlympiadLogo o={o} size={112} className="enter shadow-[0_12px_30px_-18px_rgb(0_0_0/0.5)]" />
+            <OlympiadLogo o={o} size={112} className="enter" />
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-sans text-lg font-bold tracking-tight">{o.shortName}</span>
+                <span className="font-serif text-3xl leading-none font-extrabold">{o.shortName}</span>
                 <Tag tone={o.category === "global_flagship" ? "course" : "land"}>{t.categories[o.category].label}</Tag>
                 <UzBadge o={o} />
                 {o.subjects.map((s) => <Tag key={s}><SubjectIcon id={s} className="size-3.5" />{pick(getSubject(s).short, lang)}</Tag>)}
               </p>
-              <h1 className="mt-2">{pick(o.name, lang)}</h1>
+              <h1 className="mt-3 max-w-[14ch]">{pick(o.name, lang)}</h1>
               <p className="mt-3 max-w-[62ch] text-lg text-soft">{pick(o.summary, lang)}</p>
               <div className="mt-5 flex flex-wrap items-center gap-2">
                 {o.website ? (
-                  <a href={o.website} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-course px-5 font-semibold text-course-ink shadow-[0_12px_24px_-14px_var(--course)] transition hover:brightness-110">
+                  <a href={o.website} target="_blank" rel="noreferrer noopener" className="fill inline-flex min-h-11 items-center gap-2 bg-course px-5 font-semibold text-course-ink">
                     {d.visit}
                     <ArrowUpRight aria-hidden className="size-4.5" />
                     <span className="sr-only"> ({new URL(o.website).hostname})</span>
@@ -107,13 +101,13 @@ export function OlympiadView({ slug }: { slug: string }) {
                 )}
                 <TargetButton slug={o.slug} name={o.shortName} />
                 <Button tone="ghost" onClick={() => void saveDates()}><CalendarPlus aria-hidden className="size-4" />{d.saveDates}</Button>
-                <Button onClick={() => setTab("prepare")}><FileText aria-hidden className="size-4" />{d.past}</Button>
+                <Button data-tour="past" onClick={() => setTab("prepare")}><FileText aria-hidden className="size-4" />{d.past}</Button>
               </div>
               {o.website && <p className="mt-2 text-sm text-soft">{new URL(o.website).hostname.replace(/^www\./, "")} · <VerificationBadge verification={v} showDate /></p>}
             </div>
           </div>
 
-          <dl className="mt-8 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
+          <dl className="mt-10 grid gap-0.5 border-2 border-white bg-white sm:grid-cols-2 lg:grid-cols-5">
             <KeyFact label={d.facts.next}><EditionDate olympiad={o} now={now} withPlace /></KeyFact>
             <KeyFact label={d.facts.who}>{ageBadge(o, lang) ?? t.engine.rule.noLimit}</KeyFact>
             <KeyFact label={d.facts.team}>{teamText(o, lang).split(". ")[0]}</KeyFact>
@@ -143,7 +137,7 @@ export function OlympiadView({ slug }: { slug: string }) {
           </div>
 
           <aside className="lg:pt-14">
-            <div className="rounded-xl border border-line bg-wash p-5 lg:sticky lg:top-6">
+            <div className="border-2 border-line-strong p-5 lg:sticky lg:top-6">
               {match ? (
                 <>
                   <div className="mb-4 flex items-center gap-4">
@@ -169,7 +163,7 @@ export function OlympiadView({ slug }: { slug: string }) {
 
 function KeyFact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="bg-paper/90 px-4 py-3 backdrop-blur">
+    <div className="bg-paper px-4 py-3">
       <dt className="text-sm text-soft">{label}</dt>
       <dd className="mt-0.5 font-medium leading-snug">{children}</dd>
     </div>

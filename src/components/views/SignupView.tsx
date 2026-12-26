@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { useT } from "@/i18n/store";
 import { celebrate } from "@/lib/celebrate";
 import { today } from "@/lib/dates";
+import { starPoints, toPath } from "@/lib/girih";
 import { shrink } from "@/lib/photo";
 import { EMPTY_STATE, store } from "@/lib/storage";
 import { toast } from "@/lib/toast";
@@ -18,9 +19,25 @@ import { AVATAR_COLORS, Avatar, Button, Field } from "../ui";
 
 const TOTAL = WIZARD_STEPS + 1;
 
-/* Control points of the course drawn beside the form: start, one per step, finish. */
-const POINTS: [number, number][] = [[70, 46], [206, 112], [92, 186], [214, 262], [100, 338], [216, 414], [108, 490], [204, 566]];
-const segLen = (a: [number, number], b: [number, number]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+/** Twelve kites around a star. Every finished step glazes two more of them. */
+function StepStar({ step, className }: { step: number; className?: string }) {
+  const outer = starPoints(12, 96, 0.92, -Math.PI / 2);
+  const inner = starPoints(12, 44, 0.95, -Math.PI / 2);
+  return (
+    <svg aria-hidden viewBox="-100 -100 200 200" className={className}>
+      <g className="transition-transform duration-1000 ease-[cubic-bezier(0.2,0.9,0.2,1)]" style={{ transform: `rotate(${step * 30}deg)` }}>
+        {Array.from({ length: 12 }, (_, i) => {
+          const at = (list: [number, number][], k: number) => list[(k + 24) % 24]!;
+          const kite = [at(outer, i * 2), at(outer, i * 2 + 1), at(inner, i * 2), at(outer, i * 2 - 1)];
+          const pair = Math.floor(i / 2);
+          return <path key={i} d={toPath(kite)} stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" className="transition-[fill] duration-700" style={{ fill: pair < step ? "#ffb71b" : pair === step ? "#16b3aa" : "#2846e2", transitionDelay: `${(i % 2) * 140}ms` }} />;
+        })}
+        <path d={toPath(inner)} fill="#1733c4" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+        <path d={toPath(starPoints(12, 17, 0.9, -Math.PI / 2))} fill="#fff" />
+      </g>
+    </svg>
+  );
+}
 
 /**
  * First visit: register before the app opens. Five steps about the student, then an
@@ -76,82 +93,21 @@ export function SignupView() {
     }, 1500);
   };
 
-  // The course: route drawn up to the current control.
-  const reached = Math.min(step + 1, POINTS.length - 1);
-  const drawn = POINTS.slice(0, reached + 1);
-  const full = POINTS.slice(1).reduce((sum, pt, i) => sum + segLen(POINTS[i]!, pt), 0);
-  const upTo = drawn.slice(1).reduce((sum, pt, i) => sum + segLen(drawn[i]!, pt), 0);
-
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(22rem,40%)_1fr]">
-      {/* The map side. */}
-      <aside className="relative overflow-hidden bg-course-deep text-white lg:sticky lg:top-0 lg:h-dvh">
-        <div className="aurora" aria-hidden><i /><i /><i /></div>
-        <svg className="contours absolute inset-0 size-full opacity-30" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden>
-          {Array.from({ length: 9 }, (_, i) => (
-            <path key={i} d={`M-20 ${80 + i * 70} C 80 ${40 + i * 70}, 160 ${130 + i * 70}, 260 ${70 + i * 70} S 420 ${110 + i * 70}, 440 ${60 + i * 70}`} fill="none" stroke="#c79a6b" strokeWidth="1.2" style={{ animationDelay: `${-i * 1.3}s` }} />
+      {/* The tile side: a star with one pair of points for every step. */}
+      <aside className="glaze relative flex flex-col gap-6 overflow-hidden p-6 lg:sticky lg:top-0 lg:h-dvh lg:p-10">
+        <div className="flex items-center gap-3 font-serif text-3xl leading-none font-extrabold"><Logo className="size-9" follow />{t.app.name}</div>
+        <StepStar step={step} className="mx-auto hidden min-h-0 w-full max-w-[30rem] flex-1 lg:block" />
+        <ol className="flex gap-1 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-1" aria-label={s.course}>
+          {labels.map((label, i) => (
+            <li key={label} aria-current={i === step ? "step" : undefined} className="flex-1">
+              <span aria-hidden className={clsx("block h-2 transition-colors duration-500 lg:hidden", i < step ? "bg-gold" : i === step ? "bg-white" : "bg-[#2f4de0]")} />
+              <span className={clsx("flex items-baseline gap-3 font-serif text-2xl font-extrabold transition-colors duration-500 max-lg:sr-only", i < step ? "text-gold" : i === step ? "text-white" : "text-[#8fa1ff]")}><span className="num w-4">{i + 1}</span>{label}</span>
+            </li>
           ))}
-        </svg>
-        <div className="relative flex h-full flex-col gap-6 p-6 lg:p-10">
-          <div className="flex items-center gap-3 font-serif text-xl font-semibold"><Logo className="size-9" follow />{t.app.name}</div>
-
-          {/* Phones: a row of controls. */}
-          <ol className="flex items-center gap-1.5 lg:hidden" aria-label={s.course}>
-            {labels.map((label, i) => (
-              <li key={label} className="flex flex-1 items-center gap-1.5">
-                <span className={clsx("grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs font-bold transition-colors duration-500", i < step ? "border-gold bg-gold text-course-deep" : i === step ? "border-gold text-gold" : "border-white/30 text-white/50")} aria-current={i === step ? "step" : undefined}>
-                  {i < step ? <Check aria-hidden className="size-4" /> : i + 1}
-                  <span className="sr-only">{label}</span>
-                </span>
-                {i < labels.length - 1 && <span className={clsx("h-0.5 flex-1 rounded transition-colors duration-500", i < step ? "bg-gold" : "bg-white/20")} />}
-              </li>
-            ))}
-          </ol>
-
-          {/* Larger screens: an orienteering course from start to finish. */}
-          <div className="relative hidden min-h-0 flex-1 lg:block" aria-hidden>
-            <div className="absolute inset-y-0 left-1/2 aspect-[300/620] max-h-[38rem] -translate-x-1/2">
-            <svg viewBox="0 0 300 620" className="absolute inset-0 size-full overflow-visible">
-              <polyline points={POINTS.map((pt) => pt.join(",")).join(" ")} fill="none" stroke="white" strokeOpacity="0.22" strokeWidth="2" strokeDasharray="5 7" />
-              <polyline
-                key={step}
-                className="route-draw"
-                points={POINTS.map((pt) => pt.join(",")).join(" ")}
-                fill="none" stroke="#ffc83d" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"
-                style={{ ["--len" as string]: full, ["--to" as string]: full - upTo, strokeDashoffset: full - upTo }}
-              />
-              <path d={`M${POINTS[0]![0]} ${POINTS[0]![1] - 15} l13 22 h-26Z`} fill="none" stroke="#ffc83d" strokeWidth="2.6" />
-              {POINTS.slice(1, -1).map(([x, y], i) => {
-                const state = i < step ? "done" : i === step ? "now" : "next";
-                return (
-                  <g key={i}>
-                    {state === "now" && <circle className="pulse-ring" cx={x} cy={y} r="15" fill="none" stroke="#ffc83d" strokeWidth="2" />}
-                    <circle cx={x} cy={y} r="15" fill={state === "done" ? "#ffc83d" : "transparent"} stroke={state === "next" ? "rgb(255 255 255 / 0.45)" : "#ffc83d"} strokeWidth="2.6" className="transition-[fill] duration-500" />
-                    {state === "done" ? <path d={`M${x - 6} ${y} l4 4.5 l8 -9`} fill="none" stroke="#0b1f4d" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /> : <text x={x} y={y + 4.5} textAnchor="middle" fontSize="13" fontWeight="700" fill={state === "now" ? "#ffc83d" : "rgb(255 255 255 / 0.6)"}>{i + 1}</text>}
-                  </g>
-                );
-              })}
-              <circle cx={POINTS[7]![0]} cy={POINTS[7]![1]} r="15" fill="none" stroke={step >= TOTAL ? "#ffc83d" : "rgb(255 255 255 / 0.45)"} strokeWidth="2.6" />
-              <circle cx={POINTS[7]![0]} cy={POINTS[7]![1]} r="9" fill="none" stroke={step >= TOTAL ? "#ffc83d" : "rgb(255 255 255 / 0.45)"} strokeWidth="2.6" />
-            </svg>
-            {[s.start, ...labels, s.finish].map((label, i) => {
-              const [x, y] = POINTS[i]!;
-              const left = x > 150;
-              return (
-                <span
-                  key={label + i}
-                  className={clsx("absolute -translate-y-1/2 text-[0.9375rem] font-medium whitespace-nowrap transition-colors duration-500", i - 1 === step ? "text-gold" : i - 1 < step ? "text-white" : "text-white/55")}
-                  style={{ top: `${(y / 620) * 100}%`, ...(left ? { right: `${100 - ((x - 26) / 300) * 100}%` } : { left: `${((x + 26) / 300) * 100}%` }) }}
-                >
-                  {label}
-                </span>
-              );
-            })}
-            </div>
-          </div>
-
-          <p className="flex items-start gap-2 text-sm text-white/70"><ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-gold" />{s.privacy}</p>
-        </div>
+        </ol>
+        <p className="flex items-start gap-2 text-sm text-soft"><ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-gold" />{s.privacy}</p>
       </aside>
 
       {/* The form side. */}
@@ -176,8 +132,8 @@ export function SignupView() {
 
               <div className="flex flex-wrap items-center gap-6">
                 <div className="relative">
-                  <Avatar name={profile.name} photo={photo} color={color} size={112} className="pop ring-4 ring-course-soft" key={`${photo ?? ""}${color}`} />
-                  <button type="button" onClick={() => file.current?.click()} className="absolute -right-1 -bottom-1 grid size-10 place-items-center rounded-full bg-course text-course-ink shadow-lg hover:brightness-110">
+                  <Avatar name={profile.name} photo={photo} color={color} size={112} className="pop" key={`${photo ?? ""}${color}`} />
+                  <button type="button" onClick={() => file.current?.click()} className="absolute -right-1 -bottom-1 grid size-10 place-items-center bg-course text-course-ink hover:brightness-110">
                     <Camera aria-hidden className="size-5" />
                     <span className="sr-only">{p.choose}</span>
                   </button>
@@ -197,7 +153,7 @@ export function SignupView() {
                 <legend className="mb-2 font-medium">{p.color}</legend>
                 <div className="flex flex-wrap gap-2.5">
                   {AVATAR_COLORS.map((c, i) => (
-                    <button key={c} type="button" aria-pressed={color === i} onClick={() => setColor(i)} className={clsx("size-10 rounded-full ring-offset-2 ring-offset-paper transition-transform hover:scale-110", color === i && "ring-2 ring-ink")} style={{ background: c }}>
+                    <button key={c} type="button" aria-pressed={color === i} onClick={() => setColor(i)} className={clsx("size-10 ring-offset-2 ring-offset-paper transition-transform hover:scale-110", color === i && "ring-2 ring-ink")} style={{ background: c }}>
                       <span className="sr-only">{i + 1}</span>
                     </button>
                   ))}
@@ -230,11 +186,11 @@ export function SignupView() {
       </main>
 
       {welcome && profile && (
-        <div className="fixed inset-0 z-[90] grid place-items-center bg-course-deep/80 backdrop-blur-sm" role="status">
+        <div className="fixed inset-0 z-[90] grid place-items-center bg-[#1733c4]" role="status">
           <div className="welcome text-center text-white">
-            <Avatar name={profile.name} photo={photo} color={color} size={120} className="mx-auto ring-4 ring-gold" />
-            <p className="mt-5 font-serif text-[clamp(2rem,5vw,3.25rem)] font-semibold">{s.welcome(profile.name)}</p>
-            <p className="mt-2 text-lg text-white/75">{s.welcomeSub}</p>
+            <Avatar name={profile.name} photo={photo} color={color} size={120} className="mx-auto" />
+            <p className="mt-5 font-serif text-[clamp(3.5rem,9vw,7rem)] leading-none font-extrabold">{s.welcome(profile.name)}</p>
+            <p className="mt-2 text-lg text-[#d3dbff]">{s.welcomeSub}</p>
           </div>
         </div>
       )}

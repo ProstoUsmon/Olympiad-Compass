@@ -5,6 +5,9 @@ const en = {
   browse: (n: number) => `Browse ${n} olympiads`,
   languages: "Works in English, Russian and Uzbek. Your data stays on your device.",
   hello: (name: string) => `${name}, here is your next move`,
+  daysTo: "days until",
+  onNow: "Happening now",
+  dates: "Next dates",
   best: "Best matches",
   openPlan: "Open my plan",
   allMatches: "See all my matches",
@@ -12,8 +15,7 @@ const en = {
   nothingToday: "Nothing planned yet",
   finals: "Coming up next",
   finalsBody: "Olympiads with a known date, soonest first. If the date is not from the organiser, it says so.",
-  pickSubject: "Choose a subject",
-  then: ", then ",
+  pickSubject: "Pick a subject",
 };
 export type HomeDict = typeof en;
 const ru: HomeDict = {
@@ -23,6 +25,9 @@ const ru: HomeDict = {
   browse: (n: number) => `Все ${n} олимпиад`,
   languages: "Работает на английском, русском и узбекском. Данные остаются на вашем устройстве.",
   hello: (name: string) => `${name}, ваш следующий шаг`,
+  daysTo: "дней до начала",
+  onNow: "Идёт сейчас",
+  dates: "Ближайшие даты",
   best: "Лучшие совпадения",
   openPlan: "Открыть план",
   allMatches: "Все мои совпадения",
@@ -31,7 +36,6 @@ const ru: HomeDict = {
   finals: "Ближайшие олимпиады",
   finalsBody: "Олимпиады с известной датой, сначала самые близкие. Если дата не от организатора, мы так и пишем.",
   pickSubject: "Выберите предмет",
-  then: ", затем ",
 };
 const uz: HomeDict = {
   title: "Haqiqatan qatnasha oladigan olimpiadalaringizni toping",
@@ -40,6 +44,9 @@ const uz: HomeDict = {
   browse: (n: number) => `Barcha ${n} ta olimpiada`,
   languages: "Ingliz, rus va o‘zbek tillarida ishlaydi. Ma’lumotlaringiz qurilmangizda qoladi.",
   hello: (name: string) => `${name}, keyingi qadamingiz`,
+  daysTo: "kun qoldi",
+  onNow: "Hozir bo‘lyapti",
+  dates: "Yaqin sanalar",
   best: "Eng mos olimpiadalar",
   openPlan: "Rejani ochish",
   allMatches: "Barcha mosliklarim",
@@ -48,6 +55,5 @@ const uz: HomeDict = {
   finals: "Yaqin olimpiadalar",
   finalsBody: "Sanasi ma’lum olimpiadalar, eng yaqini birinchi. Sana tashkilotchidan bo‘lmasa, shunday deb yozamiz.",
   pickSubject: "Fanni tanlang",
-  then: ", keyin ",
 };
 export default { en, ru, uz };

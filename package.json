@@ -15,8 +15,8 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@fontsource-variable/golos-text": "^5.3.1",
-    "@fontsource/stix-two-text": "^5.3.1",
+    "@fontsource-variable/sofia-sans": "^6.0.0",
+    "@fontsource-variable/sofia-sans-extra-condensed": "^6.0.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",

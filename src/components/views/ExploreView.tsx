@@ -1,7 +1,7 @@
 "use client";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { Compass, LayoutGrid, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import clsx from "clsx";
 import { OLYMPIADS } from "@/data/olympiads";
 import { SUBJECTS, getSubject } from "@/data/subjects";
@@ -16,6 +16,7 @@ import type { Olympiad, SubjectId } from "@/lib/types";
 import { DemoProfilesBar } from "../DemoProfilesBar";
 import { EXPLORE_KEY as KEY } from "@/lib/exploreState";
 import { MatchCard, OlympiadTile } from "../OlympiadCard";
+import { Rosette } from "../Girih";
 import { SubjectIcon } from "../SubjectIcon";
 import { Button, ButtonLink, Empty, PageHead } from "../ui";
 
@@ -111,7 +112,7 @@ export function ExploreView() {
       <ModeSwitch view={view} onFlip={flip} scanning={scanning} />
 
       <div className="relative mt-8">
-        {scanning && <Radar label={t.explore.scanning} />}
+        {scanning && <Working label={t.explore.scanning} />}
 
         {view === "mine" && !scanning && (
           ready && !profile ? (
@@ -123,9 +124,9 @@ export function ExploreView() {
             </div>
           ) : profile ? (
             <div>
-              <div className="enter mb-6 flex flex-wrap items-end justify-between gap-4 rounded-xl bg-wash px-5 py-4">
+              <div className="enter mb-6 flex flex-wrap items-end justify-between gap-4 bg-wash px-5 py-5">
                 <div>
-                  <p className="font-serif text-xl font-semibold">{t.explore.matchedFor(profile.name)}</p>
+                  <p className="font-serif text-3xl leading-none font-extrabold">{t.explore.matchedFor(profile.name)}</p>
                   <p className="text-soft">{t.explore.summary(groups.eligible_now.length, groups.feeders.length, groups.stretch.length + groups.flagship.length)}</p>
                   <p className="mt-1 text-sm text-soft">{t.explore.otherSubjects}</p>
                 </div>
@@ -133,7 +134,7 @@ export function ExploreView() {
               </div>
               <nav aria-label={t.explore.buckets} className="scroll-x mb-4 flex gap-2 pb-1">
                 {BUCKET_ORDER.filter((b) => groups[b].length > 0).map((b) => (
-                  <a key={b} href={`#bucket-${b}`} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-sm hover:border-course hover:text-course">
+                  <a key={b} href={`#bucket-${b}`} className="shrink-0 border-2 border-line-strong px-3 py-1.5 font-medium hover:bg-ink hover:text-paper">
                     {t.buckets[b].title} <span className="num text-soft">{groups[b].length}</span>
                   </a>
                 ))}
@@ -151,18 +152,20 @@ export function ExploreView() {
 
         {view === "all" && !scanning && (
           <div>
-            <label className="relative mb-4 block max-w-xl">
+            <div data-tour="search">
+            <label className="relative mb-0.5 block">
               <span className="sr-only">{t.explore.search}</span>
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-soft" />
-              <input type="search" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder={t.explore.search} className="field pl-9" />
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-soft" />
+              <input type="search" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder={t.explore.search} className="field min-h-14 pl-11 text-lg" />
             </label>
-            <div role="group" aria-label={t.explore.subjects} className="-mx-1 flex flex-wrap gap-1.5 px-1 pb-2">
+            <div role="group" aria-label={t.explore.subjects} className="flex border-2 border-line-strong max-sm:overflow-x-auto max-sm:[scrollbar-width:none] sm:flex-wrap">
               <SubjectChip on={f.subjects.length === 0} onClick={() => set({ subjects: [] })}>{t.explore.allSubjects}</SubjectChip>
               {SUBJECTS.map((s) => (
-                <SubjectChip key={s.id} on={f.subjects.includes(s.id)} onClick={() => set({ subjects: toggle(f.subjects, s.id) })} hue={s.hue}>
+                <SubjectChip key={s.id} on={f.subjects.includes(s.id)} onClick={() => set({ subjects: toggle(f.subjects, s.id) })}>
                   <SubjectIcon id={s.id} className="size-4" />{pick(s.short, lang)}
                 </SubjectChip>
               ))}
+            </div>
             </div>
             <p aria-live="polite" className="mt-3 font-medium num">{t.explore.results(total)}. <span className="font-normal text-soft">{t.explore.byDate}</span></p>
             {total === 0 && (
@@ -173,11 +176,11 @@ export function ExploreView() {
               </div>
             )}
             {months.map(([key, list]) => (
-              <section key={key} aria-labelledby={`m-${key}`} className="mt-10">
-                <h2 id={`m-${key}`} className="mb-4 text-2xl">{key === ALL_YEAR ? formatMonths(1, 12, lang) : `${monthTitle(Number(key.slice(5)), lang)} ${key.slice(0, 4)}`}</h2>
-                <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-                  {list.map((o, i) => <OlympiadTile key={o.slug} o={o} index={i} score={profile ? matches.find((m) => m.olympiad.slug === o.slug)?.score : undefined} />)}
-                </div>
+              <section key={key} aria-labelledby={`m-${key}`} className="mt-10 border-t-2 border-line-strong xl:grid xl:grid-cols-[11rem_minmax(0,1fr)] xl:gap-6">
+                <h2 id={`m-${key}`} className="py-3 xl:sticky xl:top-0 xl:self-start">
+                  {key === ALL_YEAR ? formatMonths(1, 12, lang) : <>{monthTitle(Number(key.slice(5)), lang)} <span className="num text-soft xl:block xl:text-2xl">{key.slice(0, 4)}</span></>}
+                </h2>
+                <div>{list.map((o, i) => <OlympiadTile key={o.slug} o={o} index={i} score={profile ? matches.find((m) => m.olympiad.slug === o.slug)?.score : undefined} />)}</div>
               </section>
             ))}
           </div>
@@ -195,53 +198,33 @@ function ModeSwitch({ view, onFlip, scanning }: { view: View; onFlip: () => void
     <button
       type="button"
       onClick={onFlip}
+      data-tour="forMe"
       disabled={scanning}
       aria-pressed={mine}
-      className={clsx(
-        "group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border px-5 py-4 text-left transition-[background-color,border-color,box-shadow] duration-300 sm:w-auto sm:min-w-[26rem]",
-        mine ? "border-line-strong bg-paper hover:bg-wash" : "border-course bg-course text-course-ink shadow-[0_14px_30px_-16px_var(--course)] hover:brightness-110",
-      )}
+      className={clsx("group relative flex w-full items-center justify-between gap-6 overflow-hidden border-2 border-line-strong py-5 pr-28 pl-6 text-left sm:pr-44", mine ? "bg-paper hover:bg-wash" : "glaze border-[#1733c4]")}
     >
-      <span className={clsx("relative grid size-12 shrink-0 place-items-center rounded-full", mine ? "bg-wash text-ink" : "bg-course-ink/15")}>
-        {mine ? <LayoutGrid aria-hidden className="size-6" /> : <Compass aria-hidden className={clsx("size-7 transition-transform duration-700 group-hover:rotate-[200deg]", scanning && "animate-spin")} />}
-        {!mine && <span aria-hidden className="ping absolute inset-0 rounded-full border-2 border-course-ink/50 [animation-iteration-count:infinite] [animation-duration:2.2s]" />}
-      </span>
       <span>
-        <span className="block text-lg leading-tight font-semibold">{mine ? t.explore.showAll : t.explore.forMe}</span>
-        <span className={clsx("block text-sm", mine ? "text-soft" : "opacity-85")}>{mine ? t.explore.showAllHint : t.explore.forMeHint}</span>
+        <span className="block font-serif text-4xl leading-none font-extrabold sm:text-5xl">{mine ? t.explore.showAll : t.explore.forMe}</span>
+        <span className="mt-2 block text-soft">{mine ? t.explore.showAllHint : t.explore.forMeHint}</span>
       </span>
+      <Rosette className={clsx("absolute top-1/2 -right-6 size-40 -translate-y-1/2 sm:right-4 sm:size-52", mine ? "text-course" : "[--spark:#ffb71b]", scanning && "build")} />
     </button>
   );
 }
 
-/** A compass-rose radar sweep while the matches are worked out. */
-function Radar({ label }: { label: string }) {
+/** The star turns while the matches are worked out. */
+function Working({ label }: { label: string }) {
   return (
-    <div role="status" className="grid place-items-center py-16">
-      <div className="relative size-48">
-        <svg viewBox="0 0 200 200" className="absolute inset-0" aria-hidden>
-          {[96, 70, 44].map((r) => <circle key={r} cx="100" cy="100" r={r} className="fill-none stroke-contour" strokeWidth="1.2" />)}
-          <path d="M100 4V196M4 100H196" className="stroke-line-strong" strokeWidth="1" />
-        </svg>
-        <div className="sweep absolute inset-0 rounded-full [background:conic-gradient(from_0deg,var(--course)_0deg,transparent_70deg,transparent_360deg)] opacity-60" />
-        {[[62, 54], [136, 70], [118, 140], [70, 128]].map(([x, y], i) => (
-          <span key={i} className="ping absolute size-3 rounded-full bg-course" style={{ left: x, top: y, animationDelay: `${200 + i * 160}ms` }} />
-        ))}
-      </div>
-      <p className="mt-6 font-medium">{label}</p>
+    <div role="status" className="grid place-items-center py-16 text-course">
+      <Rosette className="build size-48" />
+      <p className="mt-6 font-serif text-3xl font-extrabold text-ink">{label}</p>
     </div>
   );
 }
 
-function SubjectChip({ on, onClick, children, hue }: { on: boolean; onClick: () => void; children: React.ReactNode; hue?: number }) {
+function SubjectChip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      style={hue !== undefined ? { ["--hue" as string]: hue } : undefined}
-      className={clsx("inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[0.9375rem] whitespace-nowrap transition-colors", on ? (hue !== undefined ? "logo-emblem logo-text border-transparent font-semibold" : "border-ink bg-ink text-paper") : "border-line hover:border-line-strong")}
-    >
+    <button type="button" aria-pressed={on} onClick={onClick} className={clsx("inline-flex min-h-11 shrink-0 items-center gap-2 px-3.5 font-medium whitespace-nowrap transition-colors", on ? "bg-ink text-paper" : "bg-paper hover:bg-course-soft")}>
       {children}
     </button>
   );

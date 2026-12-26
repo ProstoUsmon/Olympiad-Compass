@@ -91,9 +91,11 @@ The build stops if a "verified" record has no official source or date.
 
 The first draft of the data and code was written with an AI assistant, which also read the pages cited in the records. Anything it wrote from general knowledge is marked as needing review.
 
-## Motion
+## Design
 
-The opening animation, the sign-up course, confetti on good moments, cards that lean towards the mouse, light sweeping over buttons and logos, a reading bar on olympiad pages and sections that rise in as you scroll. All of it is CSS or a few lines of script in `src/lib/celebrate.ts` and `src/lib/useTilt.ts`. When the system asks for reduced motion, the opening is skipped and everything else stands still.
+The look comes from girih, the star patterns on the tiles of Samarkand, which craftsmen drew with a compass and a straight edge. `src/lib/girih.ts` builds every star from its number of points, and each subject has its own star. Colours are flat like glaze (lapis, turquoise, saffron), corners are square, and headings use one large condensed typeface.
+
+What moves: the opening (a compass draws a circle, then the star), the tile wall on the home page (stars open near the pointer, and a click sends a ring through them), subject stars and list rows on hover, the sign-up star that fills with each step, and confetti on good moments. It is all CSS, SVG and one small canvas in `src/components/Girih.tsx`. When the system asks for reduced motion, the opening is skipped and everything stands still.
 
 ## Privacy
 
@@ -101,4 +103,8 @@ There is no server, so the account has no password and no email: it is the profi
 
 ## Stack
 
-Next.js (App Router, static export), TypeScript, Tailwind CSS, Zod, Lucide, Vitest. Fonts: STIX Two Text and Golos Text, both with Cyrillic. Animations use CSS and the View Transitions API, and stop when the system asks for reduced motion.
+Next.js (App Router, static export), TypeScript, Tailwind CSS, Zod, Lucide, Vitest. Fonts: Sofia Sans and Sofia Sans Extra Condensed, both with Cyrillic. Animations use CSS and the View Transitions API, and stop when the system asks for reduced motion.
+
+## Guide
+
+After registration a short guide (`src/components/Tour.tsx`, text in `src/i18n/sections/tour.ts`) offers to show the site once. It opens each page and points at elements marked `data-tour`. The menu item "Guide" opens it again.

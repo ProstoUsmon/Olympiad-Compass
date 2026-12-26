@@ -2,16 +2,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Compass, House, Menu, Monitor, Moon, PanelRightClose, PanelRightOpen, Sun, UserRound, X, CalendarRange } from "lucide-react";
+import { Compass, CircleHelp, House, Menu, Monitor, Moon, PanelRightClose, PanelRightOpen, Sun, UserRound, X, CalendarRange } from "lucide-react";
 import clsx from "clsx";
 import { LANGS, LANG_INFO, type Lang } from "@/i18n/core";
 import { setLang, useT } from "@/i18n/store";
+import { starPoints, toPath } from "@/lib/girih";
 import { store } from "@/lib/storage";
 import { completeness } from "@/lib/profileScore";
 import { dismiss, useToasts } from "@/lib/toast";
 import { useAppState, useReady, useSaveFailed } from "@/lib/useAppState";
 import { Avatar, Ring, Segmented } from "./ui";
 import { Splash } from "./Splash";
+import { Tour, startTour } from "./Tour";
 import { SignupView } from "./views/SignupView";
 
 type NavId = "home" | "explore" | "plan" | "profile";
@@ -85,8 +87,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only z-[60] rounded bg-course px-4 py-2 text-course-ink focus:not-sr-only focus:fixed focus:top-2 focus:left-2">{t.app.skip}</a>
 
       {/* Phone and tablet: a slim top bar, tabs at the bottom, everything else in a drawer from the right. */}
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-line bg-paper/90 px-4 backdrop-blur-md lg:hidden print:hidden">
-        <Link href="/" className="flex items-center gap-2 font-serif text-lg font-semibold whitespace-nowrap"><Logo className="size-7" />{t.app.name}</Link>
+      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 glaze-deep px-4 lg:hidden print:hidden">
+        <Link href="/" className="flex items-center gap-2 font-serif text-2xl font-extrabold whitespace-nowrap"><Logo className="size-7" />{t.app.name}</Link>
         <button type="button" className="ml-auto grid size-11 place-items-center rounded-lg hover:bg-wash" aria-expanded={drawer} aria-controls="drawer" onClick={() => setDrawer(true)}>
           <Menu aria-hidden className="size-5" />
           <span className="sr-only">{t.nav.menu}</span>
@@ -118,19 +120,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           </footer>
         </div>
 
-        <aside aria-label={t.shell.sidebar} className="sticky top-0 hidden h-dvh border-l border-line bg-wash lg:block print:hidden">
+        <aside aria-label={t.shell.sidebar} className="sticky top-0 glaze-deep hidden h-dvh lg:block print:hidden">
           <Sidebar collapsed={collapsed} onToggle={toggleCollapsed} path={path} />
         </aside>
       </div>
 
-      <nav aria-label={t.nav.main} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden print:hidden">
+      <nav aria-label={t.nav.main} data-tour="menu" className="glaze-deep fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
         <ul className="grid grid-cols-4">
           {NAV.filter((n) => n.mobile).map((n) => {
             const on = isCurrent(path, n.href);
             return (
               <li key={n.id}>
-                <Link href={n.href} aria-current={on ? "page" : undefined} className={clsx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium", on ? "text-course" : "text-soft")}>
-                  <span className={clsx("grid h-7 w-12 place-items-center rounded-full transition-colors", on && "bg-course-soft")}><n.Icon aria-hidden className="size-5" /></span>
+                <Link href={n.href} aria-current={on ? "page" : undefined} className={clsx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium", on ? "bg-white text-[#0b1550]" : "text-soft")}>
+                  <span className="grid h-6 place-items-center"><n.Icon aria-hidden className="size-5" /></span>
                   <span className="max-w-full truncate px-1">{t.nav[n.id]}</span>
                 </Link>
               </li>
@@ -142,18 +144,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" id="drawer" role="dialog" aria-modal="true" aria-label={t.nav.menu}>
           <button type="button" aria-label={t.nav.closeMenu} className="fade-in absolute inset-0 bg-[#0f1b2d]/40" onClick={() => setDrawer(false)} />
-          <div className="slide-in-right absolute inset-y-0 right-0 flex w-[min(20rem,88vw)] flex-col border-l border-line bg-wash">
+          <div className="slide-in-right absolute inset-y-0 right-0 glaze-deep flex w-[min(20rem,88vw)] flex-col">
             <div className="flex h-14 items-center justify-end px-2">
-              <button type="button" autoFocus className="grid size-11 place-items-center rounded-lg hover:bg-paper" onClick={() => setDrawer(false)}>
+              <button type="button" autoFocus className="grid size-11 place-items-center rounded-lg hover:bg-wash" onClick={() => setDrawer(false)}>
                 <X aria-hidden className="size-5" />
                 <span className="sr-only">{t.nav.closeMenu}</span>
               </button>
             </div>
-            <Sidebar collapsed={false} path={path} inDrawer />
+            <Sidebar collapsed={false} path={path} inDrawer onGuide={() => setDrawer(false)} />
           </div>
         </div>
       )}
 
+      {ready && profile && !demo && <Tour />}
       <Toasts />
     </div>
     )}
@@ -161,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function Sidebar({ collapsed, onToggle, path, inDrawer = false }: { collapsed: boolean; onToggle?: () => void; path: string; inDrawer?: boolean }) {
+function Sidebar({ collapsed, onToggle, path, inDrawer = false, onGuide }: { collapsed: boolean; onToggle?: () => void; path: string; inDrawer?: boolean; onGuide?: () => void }) {
   const { t } = useT();
   const { profile, about } = useAppState();
   const ready = useReady();
@@ -169,7 +172,7 @@ function Sidebar({ collapsed, onToggle, path, inDrawer = false }: { collapsed: b
   const [mark, setMark] = useState<number | null>(null);
   const active = NAV.findIndex((n) => isCurrent(path, n.href));
 
-  // The purple control mark slides along the course line to the current page.
+  // The white tile slides to the current page.
   useLayoutEffect(() => {
     const item = listRef.current?.children[active] as HTMLElement | undefined;
     setMark(item ? item.offsetTop + item.offsetHeight / 2 : null);
@@ -182,22 +185,22 @@ function Sidebar({ collapsed, onToggle, path, inDrawer = false }: { collapsed: b
     <div className="flex h-full flex-col overflow-y-auto overscroll-contain px-3 pb-4">
       {!inDrawer && (
         <div className={clsx("flex h-16 shrink-0 items-center gap-2", collapsed ? "justify-center" : "justify-between pl-2")}>
-          {!collapsed && <Link href="/" className="flex items-center gap-2.5 font-serif text-lg leading-tight font-semibold"><Logo className="size-8" follow />{t.app.name}</Link>}
-          <button type="button" onClick={onToggle} className="grid size-10 place-items-center rounded-lg text-soft hover:bg-paper hover:text-ink" title={collapsed ? t.nav.expand : t.nav.collapse}>
+          {!collapsed && <Link href="/" className="flex items-center gap-2.5 font-serif text-2xl leading-[0.9] font-extrabold"><Logo className="size-8" follow />{t.app.name}</Link>}
+          <button type="button" onClick={onToggle} className="grid size-10 place-items-center rounded-lg text-soft hover:bg-wash hover:text-ink" title={collapsed ? t.nav.expand : t.nav.collapse}>
             {collapsed ? <PanelRightOpen aria-hidden className="size-5" /> : <PanelRightClose aria-hidden className="size-5" />}
             <span className="sr-only">{collapsed ? t.nav.expand : t.nav.collapse}</span>
           </button>
         </div>
       )}
 
-      <Link href={profile ? "/profile" : "/onboarding"} className={clsx("group mt-1 flex items-center gap-3 rounded-xl border border-line bg-paper transition-colors hover:border-line-strong", collapsed ? "justify-center p-1.5" : "p-2.5")}>
+      <Link href={profile ? "/profile" : "/onboarding"} className={clsx("group mt-1 flex items-center gap-3 bg-wash transition-colors hover:bg-course-soft", collapsed ? "justify-center p-1.5" : "p-2.5")}>
         {ready && profile ? (
           <span className="relative">
             <Ring value={percent} size={collapsed ? 44 : 48} stroke={3} label={t.nav.complete(percent)}>{""}</Ring>
             <span className="absolute inset-[5px]"><Avatar name={name} photo={about.photo} color={about.color} size={collapsed ? 34 : 38} /></span>
           </span>
         ) : (
-          <span className="grid size-11 place-items-center rounded-full bg-course-soft text-course"><UserRound aria-hidden className="size-5" /></span>
+          <span className="grid size-11 place-items-center bg-course-soft text-course"><UserRound aria-hidden className="size-5" /></span>
         )}
         {!collapsed && (
           <span className="min-w-0 leading-tight">
@@ -207,13 +210,10 @@ function Sidebar({ collapsed, onToggle, path, inDrawer = false }: { collapsed: b
         )}
       </Link>
 
-      <nav aria-label={t.nav.main} className="relative mt-5">
-        {/* The course line and its sliding control mark. */}
-        <span aria-hidden className={clsx("absolute top-3 bottom-3 w-0.5 rounded bg-course/25", collapsed ? "left-1" : "left-[1.05rem]")} />
-        {mark !== null && (
-          <span aria-hidden className={clsx("nav-mark absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-course bg-paper", collapsed ? "left-[0.3125rem]" : "left-[1.125rem]")} style={{ top: mark }} />
-        )}
-        <ul ref={listRef} className="space-y-0.5">
+      <nav aria-label={t.nav.main} data-tour={inDrawer ? undefined : "menu"} className="relative mt-5">
+        {/* A white tile slides behind the current page. */}
+        {mark !== null && <span aria-hidden className="nav-mark absolute inset-x-0 h-12 -translate-y-1/2 bg-white" style={{ top: mark }} />}
+        <ul ref={listRef} className="relative">
           {NAV.map((n) => {
             const on = isCurrent(path, n.href);
             return (
@@ -222,7 +222,7 @@ function Sidebar({ collapsed, onToggle, path, inDrawer = false }: { collapsed: b
                   href={n.href}
                   aria-current={on ? "page" : undefined}
                   title={collapsed ? t.nav[n.id] : undefined}
-                  className={clsx("flex min-h-11 items-center gap-3 rounded-lg transition-colors", collapsed ? "justify-center pl-2" : "pr-3 pl-9", on ? "bg-paper font-semibold text-course shadow-[0_1px_2px_rgb(0_0_0/0.06)]" : "text-soft hover:bg-paper/70 hover:text-ink")}
+                  className={clsx("flex h-12 items-center gap-3 font-serif text-[1.625rem] leading-none font-extrabold transition-colors duration-300", collapsed ? "justify-center" : "px-3", on ? "text-[#0b1550]" : "text-soft hover:text-ink")}
                 >
                   <n.Icon aria-hidden className="size-[1.15rem] shrink-0" />
                   <span className={clsx(collapsed ? "sr-only" : "flex-1 truncate")}>{t.nav[n.id]}</span>
@@ -232,6 +232,13 @@ function Sidebar({ collapsed, onToggle, path, inDrawer = false }: { collapsed: b
           })}
         </ul>
       </nav>
+
+      {ready && profile && (
+        <button type="button" onClick={() => { onGuide?.(); startTour(); }} title={t.tour.open} className={clsx("mt-4 flex min-h-11 items-center gap-3 rounded-lg text-soft transition-colors hover:bg-wash hover:text-ink", collapsed ? "justify-center" : "px-3")}>
+          <CircleHelp aria-hidden className="size-[1.15rem] shrink-0" />
+          <span className={clsx(collapsed && "sr-only")}>{t.tour.label}</span>
+        </button>
+      )}
 
       <div className="mt-auto space-y-3 pt-6">
         <LanguageSwitch compact={collapsed} />
@@ -247,7 +254,7 @@ export function LanguageSwitch({ compact = false, bare = false }: { compact?: bo
     return (
       <div className="flex flex-col items-center gap-1" role="group" aria-label={t.nav.language}>
         {LANGS.map((l) => (
-          <button key={l} type="button" aria-pressed={l === lang} onClick={() => setLang(l)} className={clsx("grid size-10 place-items-center rounded-lg text-xs font-bold uppercase", l === lang ? "bg-paper text-course" : "text-soft hover:bg-paper")} title={LANG_INFO[l].native}>
+          <button key={l} type="button" aria-pressed={l === lang} onClick={() => setLang(l)} className={clsx("grid size-10 place-items-center rounded-lg text-xs font-bold uppercase", l === lang ? "bg-paper text-course" : "text-soft hover:bg-wash")} title={LANG_INFO[l].native}>
             {l}
           </button>
         ))}
@@ -311,7 +318,7 @@ export function ThemeSwitch({ compact = false, bare = false }: { compact?: boole
     const next: ThemeChoice = choice === "light" ? "dark" : choice === "dark" ? "system" : "light";
     const current = options.find((o) => o.value === choice)!;
     return (
-      <button type="button" onClick={() => pick(next)} className="mx-auto grid size-10 place-items-center rounded-lg text-soft hover:bg-paper hover:text-ink" title={`${t.nav.theme}: ${current.title}`}>
+      <button type="button" onClick={() => pick(next)} className="mx-auto grid size-10 place-items-center rounded-lg text-soft hover:bg-wash hover:text-ink" title={`${t.nav.theme}: ${current.title}`}>
         {current.label}
         <span className="sr-only">{t.nav.theme}: {current.title}</span>
       </button>
@@ -330,7 +337,7 @@ function Toasts() {
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[70] flex flex-col items-center gap-2 px-4 lg:right-[19rem] lg:bottom-6 lg:left-auto lg:items-end">
       {toasts.map((t) => (
-        <button key={t.id} type="button" onClick={() => dismiss(t.id)} className={clsx("toast pointer-events-auto max-w-sm rounded-xl px-4 py-3 text-left text-[0.9375rem] font-medium shadow-[0_12px_30px_-12px_rgb(0_0_0/0.45)]", t.tone === "ok" ? "bg-ink text-paper" : "bg-stop text-paper")}>
+        <button key={t.id} type="button" onClick={() => dismiss(t.id)} className={clsx("toast pointer-events-auto max-w-sm rounded-xl px-4 py-3 text-left text-[0.9375rem] font-medium", t.tone === "ok" ? "bg-ink text-paper" : "bg-stop text-paper")}>
           {t.text}
         </button>
       ))}
@@ -338,7 +345,9 @@ function Toasts() {
   );
 }
 
-/** The compass mark. With "follow", its needle turns towards the mouse pointer. */
+const LOGO_STAR = toPath(starPoints(8, 14.6, 0.62, -Math.PI / 2), 16, 16);
+
+/** The compass mark: a needle in an eight-pointed star. With "follow", its needle turns towards the mouse pointer. */
 export function Logo({ className, follow = false }: { className?: string; follow?: boolean }) {
   const needle = useRef<SVGGElement>(null);
   useEffect(() => {
@@ -363,13 +372,12 @@ export function Logo({ className, follow = false }: { className?: string; follow
   }, [follow]);
   return (
     <svg viewBox="0 0 32 32" aria-hidden className={clsx("shrink-0", className)}>
-      <circle cx="16" cy="16" r="15" fill="#1d4ed8" />
-      <circle cx="16" cy="16" r="12" fill="none" stroke="white" strokeOpacity="0.35" strokeWidth="0.8" strokeDasharray="1.2 2.4" />
+      <path d={LOGO_STAR} fill="#1733c4" stroke="white" strokeWidth="1.4" strokeLinejoin="round" />
       <g ref={needle} className="logo-needle">
-        <path d="M16 4.5 19.2 16H12.8Z" className="fill-gold" />
-        <path d="M16 27.5 19.2 16H12.8Z" fill="white" />
+        <path d="M16 6.5 18.8 16H13.2Z" className="fill-gold" />
+        <path d="M16 25.5 18.8 16H13.2Z" fill="white" />
       </g>
-      <circle cx="16" cy="16" r="1.7" fill="#0b1f4d" />
+      <circle cx="16" cy="16" r="1.7" fill="#0b1550" />
     </svg>
   );
 }

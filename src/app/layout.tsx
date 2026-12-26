@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/stix-two-text/400.css";
-import "@fontsource/stix-two-text/600.css";
-import "@fontsource-variable/golos-text/index.css";
+import "@fontsource-variable/sofia-sans/index.css";
+import "@fontsource-variable/sofia-sans-extra-condensed/index.css";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d1526" },
+    { media: "(prefers-color-scheme: dark)", color: "#070c2c" },
   ],
 };
 

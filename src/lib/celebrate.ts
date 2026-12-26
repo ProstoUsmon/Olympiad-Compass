@@ -1,9 +1,9 @@
 /**
- * A short burst of paper confetti in the subject colours, drawn on a canvas over
+ * A short burst of small tiles in the site's glazes, drawn on a canvas over
  * the page and removed when it has fallen. Nothing happens when the visitor asks
  * for less motion.
  */
-const COLORS = ["#1d4ed8", "#f5b301", "#0e7c86", "#e11d48", "#7c3aed", "#16a34a", "#f97316", "#7aa2ff"];
+const COLORS = ["#1733c4", "#ffb71b", "#16b3aa", "#90a5ff", "#ffb71b", "#1733c4"];
 
 export function celebrate(opts: { x?: number; y?: number; count?: number; spread?: number } = {}): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;

@@ -7,13 +7,13 @@ import { useT } from "@/i18n/store";
 type Tone = "primary" | "outline" | "quiet" | "ghost";
 
 const tones: Record<Tone, string> = {
-  primary: "shine bg-course text-course-ink hover:brightness-110 active:brightness-95 shadow-[0_1px_0_rgb(0_0_0/0.08)]",
-  outline: "border border-line-strong text-ink hover:border-ink hover:bg-wash",
+  primary: "fill bg-course text-course-ink",
+  outline: "border-2 border-line-strong text-ink hover:bg-ink hover:text-paper",
   quiet: "text-course hover:bg-course-soft",
   ghost: "text-soft hover:bg-wash hover:text-ink",
 };
 const shape =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[0.9375rem] font-medium transition-[background-color,border-color,filter,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 font-semibold transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50";
 
 export function Button({ tone = "outline", className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: Tone }) {
   return <button type="button" className={clsx(shape, tones[tone], className)} {...props} />;
@@ -38,14 +38,14 @@ export function Out({ href, children, className, plain }: { href: string; childr
 export type TagTone = "plain" | "land" | "course" | "stop" | "ochre" | "water";
 export function Tag({ children, tone = "plain", className }: { children: ReactNode; tone?: TagTone; className?: string }) {
   const styles: Record<TagTone, string> = {
-    plain: "bg-wash text-soft",
+    plain: "text-soft",
     land: "bg-land-soft text-land-ink",
     course: "bg-course-soft text-course",
     stop: "bg-stop-soft text-stop",
     ochre: "bg-ochre-soft text-ochre",
     water: "bg-water-soft text-water",
   };
-  return <span className={clsx("inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm leading-6", styles[tone], className)}>{children}</span>;
+  return <span className={clsx("inline-flex items-center gap-1 text-sm leading-6", tone !== "plain" && "px-2 font-medium", styles[tone], className)}>{children}</span>;
 }
 
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean }) => ReactNode }) {
@@ -112,11 +112,11 @@ export function Segmented<T extends string>({ label, value, onChange, options, c
       <legend className="sr-only">{label}</legend>
       <span
         aria-hidden
-        className="absolute inset-y-0.5 left-0.5 rounded-md bg-paper shadow-[0_1px_2px_rgb(0_0_0/0.12)] transition-transform duration-300 ease-[cubic-bezier(0.3,1.3,0.5,1)]"
+        className="absolute inset-y-0.5 left-0.5 bg-ink transition-transform duration-300 ease-[cubic-bezier(0.3,1.3,0.5,1)]"
         style={{ width: `calc((100% - 4px) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
       />
       {options.map((o) => (
-        <label key={o.value} title={o.title} className={clsx("relative z-10 flex items-center justify-center gap-1.5 rounded-md text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-course", size === "sm" ? "min-h-8 px-2" : "min-h-10 px-3", o.value === value ? "text-ink" : "text-soft hover:text-ink")}>
+        <label key={o.value} title={o.title} className={clsx("relative z-10 flex items-center justify-center gap-1.5 rounded-md text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-course", size === "sm" ? "min-h-8 px-2" : "min-h-10 px-3", o.value === value ? "text-paper" : "text-soft hover:text-ink")}>
           <input type="radio" name={name} className="sr-only" checked={o.value === value} onChange={() => onChange(o.value)} />
           {o.label}
         </label>
@@ -182,15 +182,18 @@ export function useCountUp(target: number, duration = 900) {
 
 /** A score or progress ring. The arc draws itself in. */
 export function Ring({ value, max = 100, size = 56, stroke = 5, label, tone = "course", children }: { value: number; max?: number; size?: number; stroke?: number; label: string; tone?: "course" | "water" | "ochre" | "stop" | "soft"; children?: ReactNode }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
+  // An eight-sided gauge, like the tiles.
+  const m = stroke / 2;
+  const c = (size - stroke) * 0.293;
+  const e = size - m;
+  const d = `M${size / 2} ${m}H${e - c}L${e} ${m + c}V${e - c}L${e - c} ${e}H${m + c}L${m} ${e - c}V${m + c}L${m + c} ${m}Z`;
   const share = Math.max(0, Math.min(1, value / max));
   const color = { course: "stroke-course", water: "stroke-water", ochre: "stroke-ochre", stop: "stroke-stop", soft: "stroke-line-strong" }[tone];
   return (
     <span role="img" aria-label={label} className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
-      <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} className="fill-none stroke-line" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} className={clsx("ring-arc fill-none", color)} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} style={{ ["--ring-off" as string]: c * (1 - share), strokeDashoffset: c * (1 - share) }} />
+      <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0" aria-hidden>
+        <path d={d} className="fill-none stroke-line" strokeWidth={stroke} />
+        <path d={d} pathLength={100} className={clsx("ring-arc fill-none", color)} strokeWidth={stroke} strokeDasharray={100} style={{ ["--ring-off" as string]: 100 * (1 - share), strokeDashoffset: 100 * (1 - share) }} />
       </svg>
       <span className="relative num text-sm font-semibold">{children}</span>
     </span>
@@ -207,7 +210,7 @@ export function Tabs<T extends string>({ label, tabs, value, onChange, className
     refs.current[n]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className={clsx("scroll-x flex gap-1 border-b border-line", className)}>
+    <div role="tablist" aria-label={label} className={clsx("scroll-x flex border-b-2 border-line-strong", className)}>
       {tabs.map((t, i) => (
         <button
           key={t.id}
@@ -226,7 +229,7 @@ export function Tabs<T extends string>({ label, tabs, value, onChange, className
             else return;
             e.preventDefault();
           }}
-          className={clsx("relative -mb-px min-h-11 shrink-0 border-b-2 px-3 font-medium whitespace-nowrap transition-colors", value === t.id ? "border-course text-ink" : "border-transparent text-soft hover:text-ink")}
+          className={clsx("relative min-h-12 shrink-0 px-4 font-semibold whitespace-nowrap transition-colors", value === t.id ? "bg-ink text-paper" : "text-soft hover:bg-wash hover:text-ink")}
         >
           {t.label}
         </button>
@@ -235,16 +238,16 @@ export function Tabs<T extends string>({ label, tabs, value, onChange, className
   );
 }
 
-export const AVATAR_COLORS = ["#1d4ed8", "#0e7c86", "#2f7d4f", "#b4530e", "#6b3fa0", "#be185d", "#9c2a2a", "#56606b"];
+export const AVATAR_COLORS = ["#1733c4", "#08766f", "#2f7d4f", "#b4530e", "#6b3fa0", "#be185d", "#9c2a2a", "#4b547c"];
 
 /** A photo if the student added one, otherwise their initials on their colour. */
 export function Avatar({ name, photo, color = 0, size = 40, className }: { name: string; photo?: string | null; color?: number; size?: number; className?: string }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join("") || "?";
   if (photo)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={photo} alt="" width={size} height={size} className={clsx("shrink-0 rounded-full object-cover", className)} style={{ width: size, height: size }} />;
+    return <img src={photo} alt="" width={size} height={size} className={clsx("shrink-0 oct object-cover", className)} style={{ width: size, height: size }} />;
   return (
-    <span aria-hidden className={clsx("grid shrink-0 place-items-center rounded-full font-semibold text-white", className)} style={{ width: size, height: size, background: AVATAR_COLORS[color % AVATAR_COLORS.length], fontSize: size * 0.38 }}>
+    <span aria-hidden className={clsx("grid shrink-0 oct place-items-center font-semibold text-white", className)} style={{ width: size, height: size, background: AVATAR_COLORS[color % AVATAR_COLORS.length], fontSize: size * 0.38 }}>
       {initials}
     </span>
   );
@@ -252,8 +255,8 @@ export function Avatar({ name, photo, color = 0, size = 40, className }: { name:
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-line-strong px-6 py-10 text-center">
-      <p className="font-serif text-xl font-semibold">{title}</p>
+    <div className="rounded-xl border-2 border-line-strong px-6 py-10 text-center">
+      <p className="font-serif text-3xl leading-none font-extrabold">{title}</p>
       {children && <div className="mx-auto mt-2 max-w-[52ch] text-soft">{children}</div>}
       {action && <div className="mt-5">{action}</div>}
     </div>
